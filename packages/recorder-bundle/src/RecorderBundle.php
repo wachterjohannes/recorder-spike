@@ -22,6 +22,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
 
 final class RecorderBundle extends AbstractBundle
 {
@@ -66,7 +67,7 @@ final class RecorderBundle extends AbstractBundle
         $services->alias(RecorderInterface::class, 'recorder');
         $services->set('recorder.statement_counter', StatementCounter::class)->tag('kernel.reset', ['method' => 'reset']);
         $services->set('recorder.listener', RequestListener::class)
-            ->args([service('recorder'), service('recorder.store'), service('router')->nullOnInvalid(), service('logger')->nullOnInvalid()])
+            ->args([service('recorder'), service_closure('recorder.store'), service('logger')->nullOnInvalid()])
             ->autoconfigure();
         $services->set('recorder.doctrine.middleware', RecorderMiddleware::class)
             ->args([service('recorder'), service('recorder.statement_counter'), $config['db_text_limit'], $config['caller_after_repetitions']])

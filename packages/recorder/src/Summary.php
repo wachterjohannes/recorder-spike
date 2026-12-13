@@ -29,7 +29,7 @@ final class Summary
             'traceId' => $trace['traceId'],
             'type' => $trace['type'],
             'name' => $root['name'] ?? '',
-            'route' => $attrs['http.route'] ?? null,
+            'route' => $attrs['http.route'] ?? $attrs['symfony.route.name'] ?? null,
             'start' => gmdate('Y-m-d\TH:i:s', intdiv($trace['start'], 1_000_000_000)).'Z',
             'duration_ms' => round($trace['duration'] / 1e6, 3),
             'status' => $trace['status'],

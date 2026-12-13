@@ -42,9 +42,10 @@ final class RecorderBundleTest extends TestCase
         self::assertNotNull($trace);
         self::assertSame('http', $trace['type']);
         $root = $trace['spans'][0];
-        self::assertSame('GET /nplus1', $root['name']);
+        self::assertSame('GET nplus1', $root['name']);
+        self::assertArrayNotHasKey('url.path', $root['attributes']);
         self::assertSame(200, $root['attributes']['http.response.status_code']);
-        self::assertSame('/nplus1', $root['attributes']['http.route']);
+        self::assertSame('nplus1', $root['attributes']['symfony.route.name']);
         self::assertStringEndsWith('TestController::nPlusOne', $root['attributes']['code.function.name']);
     }
 
@@ -125,6 +126,53 @@ final class RecorderBundleTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('comments: 0', $response->getContent());
+    }
+
+    public function testInlineSqlValuesAndDriverMessagesAreNotRecorded(): void
+    {
+        $this->request('/inline');
+
+        $trace = $this->onlyTrace();
+        $json = json_encode($trace, \JSON_THROW_ON_ERROR);
+        self::assertStringNotContainsString('secret-value', $json);
+        self::assertStringContainsString('SELECT ? WHERE ? = ? AND ? = ?', $json);
+        $failed = array_values(array_filter($trace['spans'], static fn (array $s): bool => 'error' === $s['status']));
+        self::assertCount(1, $failed);
+        self::assertSame('Doctrine\DBAL\Driver\PDO\Exception', $failed[0]['attributes']['exception.type']);
+        self::assertArrayNotHasKey('exception.message', $failed[0]['attributes']);
+        self::assertArrayNotHasKey('exception.stacktrace', $failed[0]['attributes']);
+    }
+
+    public function testStacktraceHoldsNoArguments(): void
+    {
+        $this->request('/secret-args');
+
+        $trace = $this->onlyTrace();
+        self::assertStringNotContainsString('hunter2', json_encode($trace, \JSON_THROW_ON_ERROR));
+        self::assertStringContainsString('login()', $trace['spans'][0]['attributes']['exception.stacktrace']);
+    }
+
+    public function testNotFoundIsNotAnErrorTrace(): void
+    {
+        $this->request('/does-not-exist');
+
+        $trace = $this->onlyTrace();
+        self::assertSame('ok', $trace['status']);
+        self::assertSame(404, $trace['spans'][0]['attributes']['http.response.status_code']);
+        self::assertSame('GET', $trace['spans'][0]['name']);
+    }
+
+    public function testUnsupportedDsnDoesNotBreakTheResponse(): void
+    {
+        $this->kernel->shutdown();
+        $this->kernel = new TestKernel($this->dir, 'redis://nope');
+        $this->kernel->boot();
+
+        $request = Request::create('/nplus1');
+        $response = $this->kernel->handle($request);
+        $this->kernel->terminate($request, $response);
+
+        self::assertSame(200, $response->getStatusCode());
     }
 
     /**

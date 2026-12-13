@@ -18,3 +18,12 @@ Antwort des Agenten (Auszug, unverändert in der Aussage):
 
 Bewertung: Erfolgsmaßstab "Agent findet N+1 mit nur zwei Befehlen aus einer Prod-Aufnahme" ist für SQLite und die Demo belegt.
 Nicht belegt: Redis als Store, Remote-Zugriff, eine Route, bei der der N+1 wirklich die Latenz dominiert.
+
+## Lauf 2 (nach den Review-Korrekturen, andere Span-Namen)
+
+Gleiche Aufgabe, neuer Agent, wieder genau zwei Bash-Aufrufe:
+`recorder:traces --route=nplus1 --format=json`, dann `recorder:trace <id> --format=table`.
+Ergebnis gleich: n_plus_one mit 40 x `SELECT ... FROM Comment ... WHERE article_id = ?`, `DemoController::nPlusOne`, Zeile 32, Fix per Fetch-Join.
+Der Agent merkt an, dass die Queries nur etwa 0,4 ms der 9 ms ausmachen. Das ist richtig.
+Die Demo hat nur 40 Artikel auf SQLite. Dass der N+1 die Latenz dominiert, ist damit nicht gezeigt.
+Hinweis: Im Tabellenformat zeigte `slowest_spans` zuerst keinen Inhalt. Behoben und im Code getestet ist nur das JSON-Format, die Tabelle nur von Hand geprüft.

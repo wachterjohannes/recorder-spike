@@ -30,7 +30,7 @@ final class FindingsDetector
             if (!\is_string($sql)) {
                 continue;
             }
-            $select = 'SELECT' === ($span['attributes']['db.operation.name'] ?? strtoupper(strtok(ltrim($sql), " \t\n\r(") ?: ''));
+            $select = 'SELECT' === ($span['attributes']['db.operation.name'] ?? (1 === preg_match('/^\s*\(?\s*([A-Za-z]+)/', $sql, $m) ? strtoupper($m[1]) : ''));
             $key = ($select ? 's' : 'w').'|'.($span['parentId'] ?? '').'|'.SqlNormalizer::normalize($sql);
             $groups[$key][] = $span;
         }

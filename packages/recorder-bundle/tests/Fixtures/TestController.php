@@ -36,4 +36,27 @@ final class TestController
         $this->connection->fetchOne('SELECT 1');
         throw new \LogicException('boom');
     }
+
+    #[Route('/inline', name: 'inline')]
+    public function inline(): Response
+    {
+        $this->connection->executeQuery("SELECT 1 WHERE 'secret-value' = 'secret-value' AND 42 = 42")->fetchOne();
+        try {
+            $this->connection->executeStatement('INSERT INTO missing_table (a) VALUES (1)');
+        } catch (\Throwable) {
+        }
+
+        return new Response('ok');
+    }
+
+    #[Route('/secret-args', name: 'secret_args')]
+    public function secretArgs(): never
+    {
+        $this->login('hunter2-secret-password');
+    }
+
+    private function login(string $password): never
+    {
+        throw new \LogicException('fail');
+    }
 }

@@ -15,20 +15,23 @@ use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
-use Symfony\Component\Routing\RouterInterface;
 
 /**
  * One root span per main request. The trace is written once, on kernel.terminate.
+ * Nothing in here may break the request: every handler catches and logs.
  */
 final class RequestListener
 {
     private ?SpanInterface $rootSpan = null;
 
+    /**
+     * @param \Closure(): StoreInterface $store resolved late, so a bad DSN cannot break the request
+     */
     public function __construct(
         private readonly RecorderInterface $recorder,
-        private readonly StoreInterface $store,
-        private readonly ?RouterInterface $router = null,
+        private readonly \Closure $store,
         private readonly LoggerInterface $logger = new NullLogger(),
     ) {
     }
@@ -39,29 +42,33 @@ final class RequestListener
         if (!$event->isMainRequest()) {
             return;
         }
-        $request = $event->getRequest();
-        $this->rootSpan = $this->recorder->startTrace('http', $request->getMethod().' '.$request->getPathInfo(), [
-            'http.request.method' => $request->getMethod(),
-            'url.path' => $request->getPathInfo(),
-            'url.scheme' => $request->getScheme(),
-            'server.address' => $request->getHost(),
-        ]);
+        $this->guard(function () use ($event): void {
+            $request = $event->getRequest();
+            // The raw path can carry tokens and ids. The name is replaced by the route name on terminate.
+            $this->rootSpan = $this->recorder->startTrace('http', $request->getMethod(), [
+                'http.request.method' => $request->getMethod(),
+                'url.scheme' => $request->getScheme(),
+                'server.address' => $request->getHost(),
+            ]);
+        });
     }
 
     #[AsEventListener(event: KernelEvents::CONTROLLER, priority: -1024)]
     public function onController(ControllerEvent $event): void
     {
-        if (!$event->isMainRequest() || !$this->recorder->isRecording()) {
+        if (!$event->isMainRequest()) {
             return;
         }
-        $controller = $event->getController();
-        $name = match (true) {
-            \is_array($controller) => (\is_object($controller[0]) ? $controller[0]::class : $controller[0]).'::'.$controller[1],
-            \is_object($controller) && !$controller instanceof \Closure => $controller::class.'::__invoke',
-            \is_string($controller) => $controller,
-            default => 'Closure',
-        };
-        $this->root()?->setAttribute('code.function.name', $name);
+        $this->guard(function () use ($event): void {
+            $controller = $event->getController();
+            $name = match (true) {
+                \is_array($controller) => (\is_object($controller[0]) ? $controller[0]::class : $controller[0]).'::'.$controller[1],
+                \is_object($controller) && !$controller instanceof \Closure => $controller::class.'::__invoke',
+                \is_string($controller) => $controller,
+                default => 'Closure',
+            };
+            $this->rootSpan?->setAttribute('code.function.name', $name);
+        });
     }
 
     #[AsEventListener(event: KernelEvents::EXCEPTION, priority: 1024)]
@@ -70,7 +77,14 @@ final class RequestListener
         if (!$event->isMainRequest()) {
             return;
         }
-        $this->root()?->recordException($event->getThrowable());
+        $this->guard(function () use ($event): void {
+            $exception = $event->getThrowable();
+            // 404, 403 and other client errors are answers, not failures of the application.
+            if ($exception instanceof HttpExceptionInterface && $exception->getStatusCode() < 500) {
+                return;
+            }
+            $this->rootSpan?->recordException($exception);
+        });
     }
 
     #[AsEventListener(event: KernelEvents::RESPONSE, priority: -1024)]
@@ -79,13 +93,13 @@ final class RequestListener
         if (!$event->isMainRequest()) {
             return;
         }
-        $status = $event->getResponse()->getStatusCode();
-        $root = $this->root();
-        $root?->setAttribute('http.response.status_code', $status);
-        if ($status >= 500) {
-            $root?->setError();
-        }
-        $root?->end();
+        $this->guard(function () use ($event): void {
+            $status = $event->getResponse()->getStatusCode();
+            $this->rootSpan?->setAttribute('http.response.status_code', $status);
+            if ($status >= 500) {
+                $this->rootSpan?->setError();
+            }
+        });
     }
 
     #[AsEventListener(event: KernelEvents::TERMINATE, priority: 1024)]
@@ -96,17 +110,15 @@ final class RequestListener
         }
         try {
             $route = $event->getRequest()->attributes->get('_route');
-            $root = $this->root();
             if (\is_string($route)) {
-                $root?->setAttribute('symfony.route.name', $route);
-                $path = $this->router?->getRouteCollection()->get($route)?->getPath();
-                if (null !== $path) {
-                    $root?->setAttribute('http.route', $path);
-                }
+                $this->rootSpan?->setAttribute('symfony.route.name', $route);
+                $this->rootSpan?->setName($event->getRequest()->getMethod().' '.$route);
             }
+            // Ended here, not on kernel.response, so streamed responses keep their queries under the root.
+            $this->rootSpan?->end();
             $trace = $this->recorder->finish();
             if (null !== $trace) {
-                $this->store->write($trace);
+                ($this->store)()->write($trace);
             }
         } catch (\Throwable $e) {
             $this->recorder->finish();
@@ -116,8 +128,12 @@ final class RequestListener
         }
     }
 
-    private function root(): ?SpanInterface
+    private function guard(\Closure $work): void
     {
-        return $this->rootSpan;
+        try {
+            $work();
+        } catch (\Throwable $e) {
+            $this->logger->error('Recorder failed: '.$e->getMessage());
+        }
     }
 }

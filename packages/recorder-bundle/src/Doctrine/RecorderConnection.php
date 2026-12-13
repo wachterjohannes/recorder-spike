@@ -8,6 +8,7 @@ use Doctrine\DBAL\Driver\Connection;
 use Doctrine\DBAL\Driver\Middleware\AbstractConnectionMiddleware;
 use Doctrine\DBAL\Driver\Result;
 use Doctrine\DBAL\Driver\Statement;
+use Recorder\Finding\SqlNormalizer;
 use Recorder\RecorderInterface;
 use Recorder\SpanInterface;
 use Recorder\SpanKind;
@@ -32,11 +33,11 @@ final class RecorderConnection extends AbstractConnectionMiddleware
 
     public function query(string $sql): Result
     {
-        $span = $this->start($sql);
+        $span = $this->start($sql, true);
         try {
             return parent::query($sql);
         } catch (\Throwable $e) {
-            $span->recordException($e);
+            $span->recordException($e, withMessage: false, withTrace: false);
             throw $e;
         } finally {
             $span->end();
@@ -45,11 +46,11 @@ final class RecorderConnection extends AbstractConnectionMiddleware
 
     public function exec(string $sql): int|string
     {
-        $span = $this->start($sql);
+        $span = $this->start($sql, true);
         try {
             return parent::exec($sql);
         } catch (\Throwable $e) {
-            $span->recordException($e);
+            $span->recordException($e, withMessage: false, withTrace: false);
             throw $e;
         } finally {
             $span->end();
@@ -59,12 +60,16 @@ final class RecorderConnection extends AbstractConnectionMiddleware
     /**
      * @internal
      */
-    public function start(string $sql): SpanInterface
+    public function start(string $sql, bool $inline = false): SpanInterface
     {
         if (!$this->recorder->isRecording()) {
             return $this->recorder->startSpan('');
         }
-        $operation = strtoupper(strtok(ltrim($sql), " \t\n\r(") ?: 'QUERY');
+        $operation = 1 === preg_match('/^\s*\(?\s*([A-Za-z]+)/', $sql, $m) ? strtoupper($m[1]) : 'QUERY';
+        // query() and exec() carry inline values. Prepared statements have none.
+        if ($inline) {
+            $sql = SqlNormalizer::normalize($sql);
+        }
         $attributes = [
             'db.system.name' => $this->system,
             'db.operation.name' => $operation,
@@ -88,7 +93,7 @@ final class RecorderConnection extends AbstractConnectionMiddleware
         $frames = debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS, 40);
         foreach ($frames as $i => $frame) {
             $file = $frame['file'] ?? null;
-            if (null === $file || str_contains($file, '/doctrine/') || str_starts_with($file, \dirname(__DIR__)) || str_starts_with($file, \dirname((string) (new \ReflectionClass(\Recorder\Recorder::class))->getFileName()))) {
+            if (null === $file || str_contains($file, '/vendor/doctrine/') || str_starts_with($file, \dirname(__DIR__)) || str_starts_with($file, \dirname((string) (new \ReflectionClass(\Recorder\Recorder::class))->getFileName()))) {
                 continue;
             }
             $function = $frames[$i + 1] ?? null;

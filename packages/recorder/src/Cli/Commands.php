@@ -68,9 +68,11 @@ final class Commands
         if ('table' === ($options['format'] ?? 'json')) {
             $text = TraceView::renderTree($tree)."\nFindings:\n";
             foreach ($findings as $f) {
-                $text .= '- '.('n_plus_one' === $f['type']
-                    ? \sprintf("n_plus_one: %d x %s (%.2f ms) in %s, called from %s\n", $f['repetitions'], $f['query'], $f['total_duration_ms'], $f['parent_name'] ?? '?', json_encode($f['caller']))
-                    : $f['type']."\n");
+                if ('n_plus_one' === $f['type'] || 'repeated_write' === $f['type']) {
+                    $text .= \sprintf("- %s: %d x %s (%.2f ms) in %s, called from %s\n", $f['type'], $f['repetitions'], $f['query'], $f['total_duration_ms'], $f['parent_name'] ?? '?', json_encode($f['caller']));
+                } else {
+                    $text .= '- slowest_spans: '.implode(', ', array_map(static fn (array $x): string => $x['name'].' '.$x['own_duration_ms'].' ms', $f['spans']))."\n";
+                }
             }
 
             return $text;

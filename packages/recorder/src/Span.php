@@ -20,7 +20,7 @@ final class Span implements SpanInterface
         private readonly Recorder $recorder,
         public readonly string $spanId,
         public readonly ?string $parentId,
-        public readonly string $name,
+        private string $name,
         public readonly SpanKind $kind,
         public readonly int $startHr,
         array $attributes = [],
@@ -44,23 +44,51 @@ final class Span implements SpanInterface
         return $this;
     }
 
-    public function recordException(\Throwable $exception): static
+    public function setName(string $name): static
     {
-        $this->error = true;
-        $this->errorMessage = $exception->getMessage();
-        $this->attributes['exception.type'] = $exception::class;
-        $this->attributes['exception.message'] = $exception->getMessage();
-        $this->attributes['code.file.path'] = $exception->getFile();
-        $this->attributes['code.line.number'] = $exception->getLine();
-        $this->attributes['exception.stacktrace'] = $exception->getTraceAsString();
+        $this->name = $name;
 
         return $this;
+    }
+
+    /**
+     * @param bool $withMessage false for exceptions whose message can carry data values (database drivers)
+     * @param bool $withTrace   the stack trace is kept on one span per trace, never on every failing query
+     */
+    public function recordException(\Throwable $exception, bool $withMessage = true, bool $withTrace = true): static
+    {
+        $this->error = true;
+        $this->attributes['exception.type'] = $exception::class;
+        if ($withMessage) {
+            $this->errorMessage = $exception->getMessage();
+            $this->attributes['exception.message'] = $exception->getMessage();
+        }
+        $this->attributes['code.file.path'] = $exception->getFile();
+        $this->attributes['code.line.number'] = $exception->getLine();
+        if ($withTrace) {
+            $this->attributes['exception.stacktrace'] = self::safeTrace($exception);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Frames without arguments, whatever zend.exception_ignore_args says. Capped at 30 frames.
+     */
+    private static function safeTrace(\Throwable $exception): string
+    {
+        $lines = [];
+        foreach (\array_slice($exception->getTrace(), 0, 30) as $i => $frame) {
+            $lines[] = \sprintf('#%d %s(%d): %s%s%s()', $i, $frame['file'] ?? '[internal]', $frame['line'] ?? 0, $frame['class'] ?? '', $frame['type'] ?? '', $frame['function']);
+        }
+
+        return implode("\n", $lines);
     }
 
     public function setError(?string $message = null): static
     {
         $this->error = true;
-        $this->errorMessage = $message;
+        $this->errorMessage = $message ?? $this->errorMessage;
 
         return $this;
     }

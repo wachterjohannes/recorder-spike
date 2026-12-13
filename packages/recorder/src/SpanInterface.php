@@ -13,7 +13,9 @@ interface SpanInterface
      */
     public function setAttributes(array $attributes): static;
 
-    public function recordException(\Throwable $exception): static;
+    public function setName(string $name): static;
+
+    public function recordException(\Throwable $exception, bool $withMessage = true, bool $withTrace = true): static;
 
     public function setError(?string $message = null): static;
 

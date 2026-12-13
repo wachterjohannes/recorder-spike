@@ -16,7 +16,12 @@ final class NullSpan implements SpanInterface
         return $this;
     }
 
-    public function recordException(\Throwable $exception): static
+    public function setName(string $name): static
+    {
+        return $this;
+    }
+
+    public function recordException(\Throwable $exception, bool $withMessage = true, bool $withTrace = true): static
     {
         return $this;
     }
