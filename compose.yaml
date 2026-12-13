@@ -8,7 +8,7 @@ services:
     postgres:
         image: postgres:17-alpine
         environment:
-            POSTGRES_PASSWORD: recorder
+            POSTGRES_HOST_AUTH_METHOD: trust
             POSTGRES_DB: recorder
         ports:
             - "5432:5432"

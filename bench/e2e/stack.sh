@@ -9,6 +9,8 @@ RUN="${BENCH_RUN_DIR:-$ROOT/bench/e2e/run}"
 FPM="${PHP_FPM:-/opt/homebrew/opt/php@8.4/sbin/php-fpm}"
 PORT="${BENCH_PORT:-8780}"
 WORKERS="${BENCH_WORKERS:-8}"
+DBLINE=""
+[ -n "${DATABASE_URL:-}" ] && DBLINE="env[DATABASE_URL] = \"$DATABASE_URL\""
 REDIS_DSN="${RECORDER_REDIS_DSN:-redis://127.0.0.1:36261?ttl=600&prefix=bench:}"
 
 stop() {
@@ -56,6 +58,7 @@ env[STUB_URL] = "http://stub.local/"
 env[STUB_SOCKET] = "$RUN/stub.sock"
 env[BENCH_PROBE] = "${BENCH_PROBE:--}"
 env[RECORDER_REDIS_DSN] = "$REDIS_DSN"
+$DBLINE
 CONF
     cat > "$RUN/nginx.conf" <<CONF
 worker_processes 2;

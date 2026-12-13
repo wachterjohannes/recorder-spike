@@ -29,7 +29,7 @@ final class PostgresFaultTest extends TestCase
         try {
             $this->connection = DriverManager::getConnection([
                 'driver' => 'pdo_pgsql', 'host' => '127.0.0.1', 'port' => (int) (getenv('RECORDER_TEST_PG_PORT') ?: 36260),
-                'user' => 'postgres', 'password' => 'recorder', 'dbname' => 'recorder',
+                'user' => 'postgres', 'dbname' => 'recorder',
             ], $config);
             $this->connection->executeQuery('SELECT 1')->fetchOne();
         } catch (\Throwable $e) {
