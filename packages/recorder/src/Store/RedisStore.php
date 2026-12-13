@@ -18,33 +18,35 @@ final class RedisStore implements StoreInterface
     /** With a filter the newest ids are scanned deeper, otherwise an old error is invisible behind 500 good requests. */
     private const FILTER_SCAN_CAP = 5000;
 
-    /** @var float process wide, because under php-fpm every request builds a new store. Writes are skipped until then. */
-    private static float $openUntil = 0.0;
-
     public function __construct(
         private readonly ClientInterface $redis,
         private readonly int $ttl = 3600,
         private readonly string $prefix = 'recorder:',
-        private readonly float $breakerSeconds = 5.0,
+        private readonly int $breakerSeconds = 5,
     ) {
     }
 
     /**
-     * After a failed write the store skips writes for $breakerSeconds in this process.
-     * Without it every request of a worker would wait for the connect or read timeout while Redis is down.
+     * After a failed write all processes skip writes for $breakerSeconds (see Gate).
+     * Without it every request would wait for the connect or read timeout while Redis is down.
      */
     public function write(Trace $trace): void
     {
-        if (microtime(true) < self::$openUntil) {
+        if (Gate::isTripped($this->gate(), $this->breakerSeconds)) {
             return;
         }
         try {
             $this->doWrite($trace);
         } catch (\Throwable $e) {
-            self::$openUntil = microtime(true) + $this->breakerSeconds;
+            Gate::trip($this->gate());
 
             throw $e;
         }
+    }
+
+    private function gate(): string
+    {
+        return 'redis-breaker:'.$this->prefix;
     }
 
     private function doWrite(Trace $trace): void

@@ -54,7 +54,7 @@ final class StoreFactory
             new \Predis\Client($parameters),
             is_numeric($query['ttl'] ?? null) ? (int) $query['ttl'] : 3600,
             \is_string($query['prefix'] ?? null) ? $query['prefix'] : 'recorder:',
-            is_numeric($query['breaker'] ?? null) ? (float) $query['breaker'] : 5.0,
+            is_numeric($query['breaker'] ?? null) ? (int) $query['breaker'] : 5,
         );
     }
 }

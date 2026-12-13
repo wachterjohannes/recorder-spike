@@ -10,6 +10,7 @@ use Recorder\Level;
 use Recorder\RecorderInterface;
 use Recorder\Sampler;
 use Recorder\SpanInterface;
+use Recorder\Store\Gate;
 use Recorder\Store\StoreInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
@@ -30,7 +31,6 @@ final class RequestListener
 
     private ?SpanInterface $rootSpan = null;
     private static bool $shutdownRegistered = false;
-    private static int $lastLogAt = 0;
 
     /**
      * @param \Closure(): StoreInterface $store       resolved late, so a bad DSN cannot break the request
@@ -204,11 +204,11 @@ final class RequestListener
      */
     private function logFailure(string $message): void
     {
-        $now = time();
-        if ($now - self::$lastLogAt < 60) {
+        // php-fpm starts every request in a fresh process: the throttle has to live outside of it.
+        if (Gate::isTripped('log', 60)) {
             return;
         }
-        self::$lastLogAt = $now;
+        Gate::trip('log');
         $this->logger->error($message);
     }
 }

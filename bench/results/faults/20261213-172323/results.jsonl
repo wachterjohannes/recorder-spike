@@ -1,0 +1,1 @@
+{"case":"normal","recorder_log_lines":3,"result":{"rps":1382.03,"p50_ms":5.18,"p90_ms":7.57,"p99_ms":235,"max_ms":311.8,"non2xx":0,"socket_errors":"","fpm_requests":11094,"wall_ms":5.6343,"cpu_ms":3.1017,"peak_mem_kb_mean":2048,"peak_mem_kb_max":2048,"non200":0}}

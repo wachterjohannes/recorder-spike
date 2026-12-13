@@ -7,6 +7,7 @@ namespace Recorder\Tests;
 use PHPUnit\Framework\TestCase;
 use Recorder\Recorder;
 use Recorder\Store\Criteria;
+use Recorder\Store\Gate;
 use Recorder\Store\RedisStore;
 use Recorder\Store\StoreFactory;
 use Recorder\Trace;
@@ -80,7 +81,7 @@ final class RedisStoreTest extends TestCase
 
     public function testDeadRedisFailsFastWithinTheTimeoutAndThenIsSkipped(): void
     {
-        (new \ReflectionProperty(RedisStore::class, 'openUntil'))->setValue(null, 0.0);
+        Gate::reset('redis-breaker:recorder:');
         $store = StoreFactory::fromDsn('redis://127.0.0.1:1?timeout=0.2');
         $start = microtime(true);
         try {
@@ -95,7 +96,7 @@ final class RedisStoreTest extends TestCase
         $start = microtime(true);
         $store->write($this->trace('GET y'));
         self::assertLessThan(0.01, microtime(true) - $start);
-        (new \ReflectionProperty(RedisStore::class, 'openUntil'))->setValue(null, 0.0);
+        Gate::reset('redis-breaker:recorder:');
     }
 
     private function trace(string $name, bool $error = false): Trace

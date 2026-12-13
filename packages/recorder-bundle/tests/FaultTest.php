@@ -11,6 +11,7 @@ use Recorder\Recorder;
 use Recorder\Sampler;
 use Recorder\Store\Criteria;
 use Recorder\Store\FilesystemStore;
+use Recorder\Store\Gate;
 use Recorder\Store\StoreInterface;
 use Recorder\Trace;
 use Symfony\Component\HttpFoundation\Request;
@@ -182,7 +183,7 @@ final class FaultTest extends TestCase
 
     private function resetRateLimit(): void
     {
-        (new \ReflectionProperty(RequestListener::class, 'lastLogAt'))->setValue(null, 0);
+        Gate::reset('log');
     }
 }
 
