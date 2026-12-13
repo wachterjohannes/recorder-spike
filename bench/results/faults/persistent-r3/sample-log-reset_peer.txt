@@ -1,0 +1,2 @@
+[13-Dec-2026 17:38:58] WARNING: [pool www] child 46758 said into stderr: "NOTICE: PHP message: [error] Recorder failed to write a trace: Error while reading line from the server. [tcp://127.0.0.1:36270]"
+[13-Dec-2026 17:38:58] WARNING: [pool www] child 46753 said into stderr: "NOTICE: PHP message: [error] Recorder failed to write a trace: Error while reading line from the server. [tcp://127.0.0.1:36270]"

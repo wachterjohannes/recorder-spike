@@ -13,17 +13,17 @@ PROXY_PORT=36270
 mkdir -p "$OUT"
 toxiproxy-server -host 127.0.0.1 -port 8474 >"$OUT/toxiproxy.log" 2>&1 &
 TOXI=$!
-trap 'kill $TOXI 2>/dev/null || true; "$E2E/stack.sh" stop; rm -rf "$ROOT/app/var/cache/prodE"' EXIT
+trap 'kill $TOXI 2>/dev/null || true; "$E2E/stack.sh" stop; rm -rf "$ROOT/app/var/cache/prodE2"' EXIT
 i=0; until curl -s "$API/version" >/dev/null 2>&1; do i=$((i+1)); [ $i -gt 40 ] && { echo 'toxiproxy did not start'; exit 1; }; sleep 0.25; done
 i=0; until curl -sf -X POST "$API/proxies" -d "{\"name\":\"redis\",\"listen\":\"127.0.0.1:$PROXY_PORT\",\"upstream\":\"127.0.0.1:36261\",\"enabled\":true}" >/dev/null 2>&1; do i=$((i+1)); [ $i -gt 20 ] && { echo "cannot create proxy"; exit 1; }; sleep 0.5; done
 
 # the DSN is read while the container is compiled, so the cached container of variant E must go
-rm -rf "$ROOT/app/var/cache/prodE"
-export RECORDER_REDIS_DSN="redis://127.0.0.1:$PROXY_PORT?ttl=600&timeout=0.25&prefix=fault:"
+rm -rf "$ROOT/app/var/cache/prodE2"
+export RECORDER_REDIS_DSN="redis://127.0.0.1:$PROXY_PORT?ttl=600&timeout=0.25&prefix=fault:&persistent=1"
 run_case() {
     name="$1"
     rm -f "$(php -n -r 'echo sys_get_temp_dir();')"/recorder-gate-*
-    "$E2E/stack.sh" start E
+    "$E2E/stack.sh" start E2
     wrk -t2 -c8 -d2s "http://127.0.0.1:8780/typical" >/dev/null 2>&1 || true
     sleep 0.5
     : > "$RUN/fpm-error.log"

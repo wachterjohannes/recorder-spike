@@ -1,0 +1,2 @@
+[13-Dec-2026 17:37:25] WARNING: [pool www] child 45941 said into stderr: "NOTICE: PHP message: [error] Recorder failed to write a trace: Operation has timed out"
+[13-Dec-2026 17:37:25] WARNING: [pool www] child 45943 said into stderr: "NOTICE: PHP message: [error] Recorder failed to write a trace: Operation has timed out"

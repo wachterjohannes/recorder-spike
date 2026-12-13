@@ -23,6 +23,7 @@ return static function (ContainerConfigurator $container, \Symfony\Component\Dep
         'C' => ['sampling' => ['rate' => 0.0]] + $config,
         'D' => ['dsn' => 'file://%kernel.project_dir%/var/recorder-bench'] + $config,
         'E' => ['dsn' => $_SERVER['RECORDER_REDIS_DSN'] ?? 'redis://127.0.0.1:36261?ttl=600&prefix=bench:'] + $config,
+        'E2' => ['dsn' => $_SERVER['RECORDER_REDIS_DSN'] ?? 'redis://127.0.0.1:36261?ttl=600&prefix=bench:&persistent=1'] + $config,
         'F' => ['level' => 'full', 'dsn' => 'file://%kernel.project_dir%/var/recorder-bench'] + $config,
         default => $config,
     };

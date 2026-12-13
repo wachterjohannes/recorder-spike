@@ -1,2 +1,0 @@
-{"case":"normal","recorder_log_lines":5,"result":{"rps":1404.86,"p50_ms":5.11,"p90_ms":6.66,"p99_ms":212.69,"max_ms":267.53,"non2xx":0,"socket_errors":"","fpm_requests":11277,"wall_ms":5.5402,"cpu_ms":3.093,"peak_mem_kb_mean":2048,"peak_mem_kb_max":2048,"non200":0}}
-{"case":"latency_500ms","recorder_log_lines":0,"result":{"rps":0,"p50_ms":0,"p90_ms":0,"p99_ms":0,"max_ms":0,"non2xx":0,"socket_errors":"connect 8, read 0, write 0, timeout 0","fpm_requests":0,"wall_ms":null,"cpu_ms":null,"peak_mem_kb_mean":null,"peak_mem_kb_max":0,"non200":0}}

@@ -1,0 +1,2 @@
+[13-Dec-2026 17:36:49] WARNING: [pool www] child 45682 said into stderr: "NOTICE: PHP message: [error] Recorder failed to write a trace: Connection refused [tcp://127.0.0.1:36270]"
+[13-Dec-2026 17:36:49] WARNING: [pool www] child 45678 said into stderr: "NOTICE: PHP message: [error] Recorder failed to write a trace: Connection refused [tcp://127.0.0.1:36270]"

@@ -23,7 +23,7 @@ final class StoreFactory
     }
 
     /**
-     * redis://[password@]host[:port][/db]?ttl=3600&timeout=0.25&prefix=recorder:&breaker=5
+     * redis://[password@]host[:port][/db]?ttl=3600&timeout=0.25&prefix=recorder:&breaker=5&persistent=0
      * Needs predis/predis. Symfony Cache and Messenger also accept ext-redis and Relay. Not done in the spike.
      */
     private static function redis(#[\SensitiveParameter] string $dsn): RedisStore
@@ -45,6 +45,10 @@ final class StoreFactory
             'timeout' => $timeout,
             'read_write_timeout' => $timeout,
         ];
+        // One connection per php-fpm worker instead of one per request. Without it a busy host runs out of ephemeral ports.
+        if (filter_var($query['persistent'] ?? false, \FILTER_VALIDATE_BOOLEAN)) {
+            $parameters['persistent'] = true;
+        }
         $secret = $parts['pass'] ?? $parts['user'] ?? null;
         if (null !== $secret) {
             $parameters['password'] = rawurldecode($secret);
