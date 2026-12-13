@@ -4,3 +4,4 @@
 /.php-cs-fixer.cache
 /.phpunit.cache/
 .env.local
+/bench/e2e/run/

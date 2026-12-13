@@ -16,14 +16,36 @@ final class RedisStore implements StoreInterface
 {
     private const SCAN_CAP = 500;
 
+    /** @var float process wide, because under php-fpm every request builds a new store. Writes are skipped until then. */
+    private static float $openUntil = 0.0;
+
     public function __construct(
         private readonly ClientInterface $redis,
         private readonly int $ttl = 3600,
         private readonly string $prefix = 'recorder:',
+        private readonly float $breakerSeconds = 5.0,
     ) {
     }
 
+    /**
+     * After a failed write the store skips writes for $breakerSeconds in this process.
+     * Without it every request of a worker would wait for the connect or read timeout while Redis is down.
+     */
     public function write(Trace $trace): void
+    {
+        if (microtime(true) < self::$openUntil) {
+            return;
+        }
+        try {
+            $this->doWrite($trace);
+        } catch (\Throwable $e) {
+            self::$openUntil = microtime(true) + $this->breakerSeconds;
+
+            throw $e;
+        }
+    }
+
+    private function doWrite(Trace $trace): void
     {
         $data = $trace->toArray();
         $flags = \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_PARTIAL_OUTPUT_ON_ERROR;

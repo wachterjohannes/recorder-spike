@@ -23,7 +23,7 @@ final class StoreFactory
     }
 
     /**
-     * redis://[password@]host[:port][/db]?ttl=3600&timeout=0.25&prefix=recorder:
+     * redis://[password@]host[:port][/db]?ttl=3600&timeout=0.25&prefix=recorder:&breaker=5
      * Needs predis/predis. Symfony Cache and Messenger also accept ext-redis and Relay. Not done in the spike.
      */
     private static function redis(#[\SensitiveParameter] string $dsn): RedisStore
@@ -54,6 +54,7 @@ final class StoreFactory
             new \Predis\Client($parameters),
             is_numeric($query['ttl'] ?? null) ? (int) $query['ttl'] : 3600,
             \is_string($query['prefix'] ?? null) ? $query['prefix'] : 'recorder:',
+            is_numeric($query['breaker'] ?? null) ? (float) $query['breaker'] : 5.0,
         );
     }
 }

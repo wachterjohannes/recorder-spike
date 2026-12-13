@@ -18,7 +18,7 @@ final class RedisStoreTest extends TestCase
 
     protected function setUp(): void
     {
-        $dsn = getenv('RECORDER_TEST_REDIS') ?: 'redis://127.0.0.1:36260';
+        $dsn = getenv('RECORDER_TEST_REDIS') ?: 'redis://127.0.0.1:36261';
         $this->prefix = 'rectest'.bin2hex(random_bytes(3)).':';
         $store = StoreFactory::fromDsn($dsn.(str_contains($dsn, '?') ? '&' : '?').'prefix='.$this->prefix.'&ttl=60');
         self::assertInstanceOf(RedisStore::class, $store);
@@ -60,7 +60,7 @@ final class RedisStoreTest extends TestCase
         $trace = $this->trace('GET ttl');
         $this->store->write($trace);
 
-        $client = new \Predis\Client(['host' => '127.0.0.1', 'port' => (int) (parse_url(getenv('RECORDER_TEST_REDIS') ?: 'redis://127.0.0.1:36260', \PHP_URL_PORT) ?: 6379)]);
+        $client = new \Predis\Client(['host' => '127.0.0.1', 'port' => (int) (parse_url(getenv('RECORDER_TEST_REDIS') ?: 'redis://127.0.0.1:36261', \PHP_URL_PORT) ?: 6379)]);
         $ttl = $client->ttl($this->prefix.'t:'.$trace->traceId);
         self::assertGreaterThan(0, $ttl);
         self::assertLessThanOrEqual(60, $ttl);
@@ -78,8 +78,9 @@ final class RedisStoreTest extends TestCase
         self::assertSame(['k' => 'v'], $this->store->read($trace->traceId)['snapshots'][0]['data'] ?? null);
     }
 
-    public function testDeadRedisFailsFastWithinTheTimeout(): void
+    public function testDeadRedisFailsFastWithinTheTimeoutAndThenIsSkipped(): void
     {
+        (new \ReflectionProperty(RedisStore::class, 'openUntil'))->setValue(null, 0.0);
         $store = StoreFactory::fromDsn('redis://127.0.0.1:1?timeout=0.2');
         $start = microtime(true);
         try {
@@ -89,6 +90,12 @@ final class RedisStoreTest extends TestCase
         }
 
         self::assertLessThan(0.6, microtime(true) - $start);
+
+        // the breaker is open: the next write returns at once and does not even try to connect
+        $start = microtime(true);
+        $store->write($this->trace('GET y'));
+        self::assertLessThan(0.01, microtime(true) - $start);
+        (new \ReflectionProperty(RedisStore::class, 'openUntil'))->setValue(null, 0.0);
     }
 
     private function trace(string $name, bool $error = false): Trace

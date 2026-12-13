@@ -1,9 +1,0 @@
-recorder:
-    dsn: '%env(resolve:RECORDER_DSN)%'
-    level: minimal
-    service_name: recorder-demo
-
-when@dev:
-    recorder:
-        level: full
-        dsn: 'file://%kernel.project_dir%/var/recorder-dev'

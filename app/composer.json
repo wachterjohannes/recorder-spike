@@ -10,6 +10,7 @@
         "php": ">=8.4.1",
         "doctrine/doctrine-bundle": "^3.0",
         "doctrine/orm": "^3.5",
+        "predis/predis": "^3.8",
         "recorder/recorder": "@dev",
         "recorder/recorder-bundle": "@dev",
         "symfony/console": "^8.2",
