@@ -1,0 +1,7 @@
+parameters:
+    level: 8
+    paths:
+        - packages/recorder/src
+        - packages/recorder-bundle/src
+        - packages/recorder/tests
+        - packages/recorder-bundle/tests

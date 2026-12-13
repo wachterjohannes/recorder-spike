@@ -1,0 +1,6 @@
+/vendor/
+/app/vendor/
+/app/var/
+/.php-cs-fixer.cache
+/.phpunit.cache/
+.env.local

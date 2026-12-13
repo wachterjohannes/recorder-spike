@@ -1,0 +1,39 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+foreach ([__DIR__.'/../vendor/autoload.php', __DIR__.'/../../../autoload.php', __DIR__.'/../../../vendor/autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+use Recorder\Cli\Commands;
+use Recorder\Store\StoreFactory;
+
+$args = array_slice($argv, 1);
+$options = [];
+$positional = [];
+foreach ($args as $arg) {
+    if (str_starts_with($arg, '--')) {
+        [$k, $v] = array_pad(explode('=', substr($arg, 2), 2), 2, '1');
+        $options[$k] = $v;
+    } else {
+        $positional[] = $arg;
+    }
+}
+$dsn = $options['dsn'] ?? getenv('RECORDER_DSN') ?: null;
+$command = $positional[0] ?? null;
+if (null === $dsn || !in_array($command, ['traces', 'trace'], true)) {
+    fwrite(STDERR, "Usage: recorder traces|trace <id> --dsn=file:///path [--type= --route= --status= --slower-than=MS --since= --limit= --span=ID --format=json|table]\n");
+    exit(2);
+}
+try {
+    $commands = new Commands(StoreFactory::fromDsn($dsn));
+    echo 'traces' === $command ? $commands->traces($options) : $commands->trace($positional[1] ?? '', $options);
+} catch (Throwable $e) {
+    fwrite(STDERR, $e->getMessage()."\n");
+    exit(1);
+}

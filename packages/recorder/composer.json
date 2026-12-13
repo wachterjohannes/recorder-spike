@@ -1,0 +1,14 @@
+{
+    "name": "recorder/recorder",
+    "description": "Recording layer: spans and traces for dev and prod (spike).",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4.1",
+        "psr/log": "^3.0",
+        "symfony/contracts": "^3.6"
+    },
+    "autoload": { "psr-4": { "Recorder\\": "src/" } },
+    "autoload-dev": { "psr-4": { "Recorder\\Tests\\": "tests/" } },
+    "bin": ["bin/recorder"]
+}

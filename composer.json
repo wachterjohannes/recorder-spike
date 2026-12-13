@@ -1,0 +1,50 @@
+{
+    "name": "recorder/spike",
+    "description": "Workspace of the Symfony Recorder spike.",
+    "type": "project",
+    "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/recorder"
+        },
+        {
+            "type": "path",
+            "url": "packages/recorder-bundle"
+        }
+    ],
+    "require": {
+        "php": ">=8.4.1",
+        "recorder/recorder": "@dev",
+        "recorder/recorder-bundle": "@dev"
+    },
+    "require-dev": {
+        "doctrine/dbal": "^4.3",
+        "doctrine/doctrine-bundle": "^3.0",
+        "doctrine/orm": "^3.5",
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "phpbench/phpbench": "^1.4",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^12.0",
+        "symfony/filesystem": "^8.2"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "symfony/runtime": true
+        }
+    },
+    "minimum-stability": "stable",
+    "scripts": {
+        "test": "phpunit",
+        "phpstan": "phpstan analyse",
+        "lint": "php-cs-fixer fix --dry-run --diff",
+        "fix": "php-cs-fixer fix"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Recorder\\Tests\\": "packages/recorder/tests/",
+            "Recorder\\Bundle\\Tests\\": "packages/recorder-bundle/tests/"
+        }
+    }
+}
