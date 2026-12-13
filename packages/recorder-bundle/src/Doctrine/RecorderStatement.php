@@ -34,7 +34,8 @@ final class RecorderStatement extends AbstractStatementMiddleware
         try {
             return parent::execute();
         } catch (\Throwable $e) {
-            $span->recordException($e);
+            // Driver messages carry values ("Duplicate entry 'x@y'"), so no message, same as in RecorderConnection.
+            $span->recordException($e, withMessage: false, withTrace: false);
             throw $e;
         } finally {
             $span->end();

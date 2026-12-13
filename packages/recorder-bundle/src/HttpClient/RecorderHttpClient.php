@@ -56,10 +56,15 @@ final class RecorderHttpClient implements HttpClientInterface
 
         $passthru = static function (ChunkInterface $chunk, AsyncContext $context) use ($span): \Generator {
             try {
+                if ($chunk->isTimeout()) {
+                    yield $chunk;
+
+                    return;
+                }
                 if ($chunk->isFirst()) {
                     $status = $context->getStatusCode();
                     $span->setAttribute('http.response.status_code', $status);
-                    if ($status >= 400) {
+                    if ($status >= 500) {
                         $span->setError();
                     }
                 }

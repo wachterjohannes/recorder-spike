@@ -25,6 +25,12 @@ final class Sampler
         if ($trace->error) {
             return true;
         }
+        // The toolbar shows a token for this trace. Dropping it would leave a link to a missing profile.
+        foreach ($trace->snapshots as $snapshot) {
+            if ('profile' === $snapshot['type']) {
+                return true;
+            }
+        }
         if ($this->slowThresholdMs > 0.0 && $trace->durationNs / 1e6 >= $this->slowThresholdMs) {
             return true;
         }

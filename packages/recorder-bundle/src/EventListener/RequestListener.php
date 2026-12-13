@@ -52,6 +52,10 @@ final class RequestListener
             return;
         }
         $this->guard(function () use ($event): void {
+            // HttpCache and ESI re-enter the kernel as a main request. Starting again would drop the running trace.
+            if ($this->recorder->isRecording()) {
+                return;
+            }
             $request = $event->getRequest();
             foreach ($this->ignorePaths as $pattern) {
                 if (1 === preg_match($pattern, $request->getPathInfo())) {
@@ -109,7 +113,7 @@ final class RequestListener
             if ($exception instanceof HttpExceptionInterface && $exception->getStatusCode() < 500) {
                 return;
             }
-            $this->rootSpan?->recordException($exception);
+            $this->rootSpan?->recordException($exception, withMessage: Level::Full === $this->recorder->level());
         });
     }
 

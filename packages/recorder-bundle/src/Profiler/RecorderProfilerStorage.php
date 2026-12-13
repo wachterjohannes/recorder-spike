@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Recorder\Bundle\Profiler;
 
+use Recorder\Level;
 use Recorder\RecorderInterface;
 use Recorder\Store\Criteria;
 use Recorder\Store\StoreInterface;
@@ -19,7 +20,9 @@ use Symfony\Component\HttpKernel\Profiler\ProfilerStorageInterface;
  *
  * - write(): every collector becomes one snapshot "collector.<name>", except those that spans already cover.
  * - read(): the Profile is rebuilt from the snapshots. Panels and templates stay untouched.
- * - Sub-requests (child profiles) are not modelled.
+ * - Collector snapshots are only stored at Level::Full. The toolbar and the panels need Full, as in dev.
+ * - Sub-requests (child profiles) are not modelled. The profile of an error page rendered as a sub-request is lost.
+ * - Snapshots are PHP serialized. The store must be as trusted as the application: write access to it means object injection.
  */
 final class RecorderProfilerStorage implements ProfilerStorageInterface
 {
@@ -41,17 +44,19 @@ final class RecorderProfilerStorage implements ProfilerStorageInterface
         if (!$this->recorder->isRecording() || null !== $profile->getParentToken()) {
             return false;
         }
+        $full = Level::Full === $this->recorder->level();
+        // Below Full only the token and the status are kept: url, ip and collector dumps carry query strings, bodies and cookies.
         $this->recorder->addSnapshot('profile', [
             'token' => $profile->getToken(),
-            'ip' => $profile->getIp(),
+            'ip' => $full ? $profile->getIp() : '',
             'method' => $profile->getMethod(),
-            'url' => $profile->getUrl(),
+            'url' => $full ? $profile->getUrl() : preg_replace('/[?#].*$/', '', (string) $profile->getUrl()),
             'time' => $profile->getTime(),
             'status_code' => $profile->getStatusCode(),
             'virtual_type' => $profile->getVirtualType(),
         ]);
         $this->recorder->spans()[0]->setAttribute('symfony.profiler.token', $profile->getToken());
-        foreach ($profile->getCollectors() as $name => $collector) {
+        foreach ($full ? $profile->getCollectors() : [] as $name => $collector) {
             if (null !== $this->holder && \in_array($name, $this->coveredByDoctrineSpans, true)) {
                 continue;
             }

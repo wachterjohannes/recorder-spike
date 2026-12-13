@@ -15,6 +15,8 @@ use Recorder\Trace;
 final class RedisStore implements StoreInterface
 {
     private const SCAN_CAP = 500;
+    /** With a filter the newest ids are scanned deeper, otherwise an old error is invisible behind 500 good requests. */
+    private const FILTER_SCAN_CAP = 5000;
 
     /** @var float process wide, because under php-fpm every request builds a new store. Writes are skipped until then. */
     private static float $openUntil = 0.0;
@@ -56,9 +58,14 @@ final class RedisStore implements StoreInterface
         }
         $id = $trace->traceId;
         $startMs = intdiv($trace->startUnixNano, 1_000_000);
-        $this->redis->pipeline(function ($pipe) use ($id, $json, $summary, $startMs): void {
+        $summaryToken = Summary::of($data)['profile']['token'] ?? null;
+        $this->redis->pipeline(function ($pipe) use ($id, $json, $summary, $startMs, $summaryToken): void {
             $pipe->set($this->prefix.'t:'.$id, $json, 'EX', $this->ttl);
             $pipe->set($this->prefix.'s:'.$id, $summary, 'EX', $this->ttl);
+            $token = $summaryToken;
+            if (null !== $token) {
+                $pipe->set($this->prefix.'p:'.$token, $id, 'EX', $this->ttl);
+            }
             $pipe->zadd($this->prefix.'i', [$id => $startMs]);
             $pipe->zremrangebyscore($this->prefix.'i', '-inf', (string) ($startMs - $this->ttl * 1000));
         });
@@ -66,9 +73,20 @@ final class RedisStore implements StoreInterface
 
     public function find(Criteria $criteria): array
     {
+        if (null !== $criteria->profileToken) {
+            $id = $this->redis->get($this->prefix.'p:'.$criteria->profileToken);
+            $row = \is_string($id) ? $this->redis->get($this->prefix.'s:'.$id) : null;
+            $summary = \is_string($row) ? json_decode($row, true) : null;
+            if (!\is_array($summary)) {
+                return [];
+            }
+            unset($summary['_start']);
+
+            return [$summary];
+        }
         $min = null !== $criteria->since ? (string) ($criteria->since->getTimestamp() * 1000) : '-inf';
         /** @var list<string> $ids */
-        $ids = $this->redis->zrevrangebyscore($this->prefix.'i', '+inf', $min, ['limit' => [0, self::SCAN_CAP]]);
+        $ids = $this->redis->zrevrangebyscore($this->prefix.'i', '+inf', $min, ['limit' => [0, $this->hasFilter($criteria) ? self::FILTER_SCAN_CAP : self::SCAN_CAP]]);
         if ([] === $ids) {
             return [];
         }
@@ -108,12 +126,23 @@ final class RedisStore implements StoreInterface
     {
         /** @var list<string> $ids */
         $ids = $this->redis->zrange($this->prefix.'i', 0, -1);
-        $keys = [$this->prefix.'i'];
-        foreach ($ids as $id) {
-            $keys[] = $this->prefix.'t:'.$id;
-            $keys[] = $this->prefix.'s:'.$id;
+        foreach (array_chunk($ids, 200) as $chunk) {
+            $keys = [];
+            foreach ($chunk as $id) {
+                $keys[] = $this->prefix.'t:'.$id;
+                $keys[] = $this->prefix.'s:'.$id;
+            }
+            $this->redis->del($keys);
         }
-        $this->redis->del($keys);
+        foreach ($this->redis->keys($this->prefix.'p:*') as $key) {
+            $this->redis->del([$key]);
+        }
+        $this->redis->del([$this->prefix.'i']);
+    }
+
+    private function hasFilter(Criteria $c): bool
+    {
+        return null !== $c->type || null !== $c->status || null !== $c->slowerThanMs || null !== $c->route;
     }
 
     /**
