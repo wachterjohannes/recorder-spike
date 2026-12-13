@@ -1,0 +1,11 @@
+So 13 Dez 2026 15:47:30 CET
+Darwin localhost 23.2.0 Darwin Kernel Version 23.2.0: Wed Nov 15 21:53:18 PST 2023; root:xnu-10002.61.3~2/RELEASE_ARM64_T6000 arm64
+Apple M1 Pro
+10
+34359738368
+PHP 8.4.15 (cli) (built: Nov 18 2025 17:26:05) (NTS)
+nginx version: nginx/1.31.11
+wrk 4.2.0 [kqueue] Copyright (C) 2012 Will Glozer
+k6 v2.4.0 (commit/devel, go1.27.5, darwin/arm64)
+pm=static, 8 workers. See stack.sh for the php.ini values.
+finished So 13 Dez 2026 17:18:19 CET
