@@ -1,0 +1,31 @@
+{
+    "php": "8.4.15",
+    "attributes_per_span": 4,
+    "gc_enabled": false,
+    "results": {
+        "1000": {
+            "spans_requested": 1000,
+            "spans_stored_incl_root": 1001,
+            "dropped": 0,
+            "recorder_bytes_total": 802992,
+            "recorder_bytes_per_span": 802.2,
+            "finish_delta_bytes": 136,
+            "toarray_bytes_total": 397984,
+            "toarray_bytes_per_span": 397.6,
+            "json_bytes_total": 233077,
+            "json_bytes_per_span": 232.8
+        },
+        "10000": {
+            "spans_requested": 10000,
+            "spans_stored_incl_root": 10001,
+            "dropped": 0,
+            "recorder_bytes_total": 7510056,
+            "recorder_bytes_per_span": 750.9,
+            "finish_delta_bytes": 8,
+            "toarray_bytes_total": 4027744,
+            "toarray_bytes_per_span": 402.7,
+            "json_bytes_total": 2337302,
+            "json_bytes_per_span": 233.7
+        }
+    }
+}

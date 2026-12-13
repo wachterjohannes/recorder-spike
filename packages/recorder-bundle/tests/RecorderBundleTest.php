@@ -176,6 +176,11 @@ final class RecorderBundleTest extends TestCase
         self::assertInstanceOf(\Recorder\NullRecorder::class, $locator->get('recorder'));
     }
 
+    public function testHttpClientServiceIsDecorated(): void
+    {
+        self::assertInstanceOf(\Recorder\Bundle\HttpClient\RecorderHttpClient::class, $this->kernel->getContainer()->get('test.http_client'));
+    }
+
     public function testUnsupportedDsnDoesNotBreakTheResponse(): void
     {
         $this->kernel->shutdown();

@@ -17,16 +17,22 @@ final class TestKernel extends Kernel
 {
     use MicroKernelTrait;
 
-    public function __construct(private readonly string $varDir, private readonly ?string $dsn = null, private readonly bool $enabled = true, string $environment = 'prod')
+    public function __construct(private readonly string $varDir, private readonly ?string $dsn = null, private readonly bool $enabled = true, private readonly bool $profiler = false, private readonly bool $withRecorder = true, string $environment = 'test')
     {
-        parent::__construct($environment, false);
+        parent::__construct($environment, $profiler);
     }
 
     public function registerBundles(): iterable
     {
         yield new FrameworkBundle();
         yield new DoctrineBundle();
-        yield new RecorderBundle();
+        if ($this->profiler) {
+            yield new \Symfony\Bundle\TwigBundle\TwigBundle();
+            yield new \Symfony\Bundle\WebProfilerBundle\WebProfilerBundle();
+        }
+        if ($this->withRecorder) {
+            yield new RecorderBundle();
+        }
     }
 
     public function getProjectDir(): string
@@ -36,7 +42,7 @@ final class TestKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return $this->varDir.'/cache/'.md5(var_export([$this->dsn, $this->enabled], true));
+        return $this->varDir.'/cache/'.md5(var_export([$this->dsn, $this->enabled, $this->profiler, $this->withRecorder], true));
     }
 
     public function getLogDir(): string
@@ -46,14 +52,26 @@ final class TestKernel extends Kernel
 
     protected function configureContainer(ContainerBuilder $container, LoaderInterface $loader): void
     {
-        $container->loadFromExtension('framework', ['secret' => 'test', 'test' => true, 'http_method_override' => false, 'handle_all_throwables' => true, 'php_errors' => ['log' => false]]);
+        $container->loadFromExtension('framework', ['secret' => 'test', 'test' => true, 'http_method_override' => false, 'handle_all_throwables' => true, 'php_errors' => ['log' => false], 'http_client' => []]);
         $container->loadFromExtension('doctrine', ['dbal' => ['url' => 'sqlite:///:memory:']]);
-        $container->loadFromExtension('recorder', ['enabled' => $this->enabled, 'dsn' => $this->dsn ?? 'file://'.$this->varDir.'/recorder']);
+        if ($this->withRecorder) {
+            $container->loadFromExtension('recorder', ['enabled' => $this->enabled, 'dsn' => $this->dsn ?? 'file://'.$this->varDir.'/recorder', 'level' => $this->profiler ? 'full' : 'minimal']);
+        }
+        if ($this->profiler) {
+            $container->loadFromExtension('framework', ['profiler' => ['enabled' => true, 'collect' => true]]);
+            $container->loadFromExtension('twig', ['default_path' => __DIR__]);
+            $container->loadFromExtension('web_profiler', ['toolbar' => true]);
+        }
+        $container->setAlias('test.http_client', 'http_client')->setPublic(true);
         $container->register(TestController::class)->setAutowired(true)->setAutoconfigured(true)->setPublic(true);
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
         $routes->import(TestController::class, 'attribute');
+        if ($this->profiler) {
+            $routes->import('@WebProfilerBundle/Resources/config/routing/wdt.php')->prefix('/_wdt');
+            $routes->import('@WebProfilerBundle/Resources/config/routing/profiler.php')->prefix('/_profiler');
+        }
     }
 }

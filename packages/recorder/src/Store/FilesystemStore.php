@@ -96,6 +96,9 @@ final class FilesystemStore implements StoreInterface
      */
     private function matches(array $summary, array $trace, Criteria $criteria): bool
     {
+        if (null !== $criteria->profileToken && ($summary['profile']['token'] ?? null) !== $criteria->profileToken) {
+            return false;
+        }
         if (null !== $criteria->type && $summary['type'] !== $criteria->type) {
             return false;
         }

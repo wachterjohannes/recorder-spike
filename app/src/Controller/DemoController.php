@@ -7,11 +7,13 @@ namespace App\Controller;
 use App\Entity\Article;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Twig\Environment;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class DemoController
 {
-    public function __construct(private readonly EntityManagerInterface $em)
+    public function __construct(private readonly EntityManagerInterface $em, private readonly Environment $twig)
     {
     }
 
@@ -33,6 +35,15 @@ final class DemoController
         }
 
         return new JsonResponse($result);
+    }
+
+    /**
+     * Same N+1 as an HTML page, so the profiler toolbar has something to show in dev.
+     */
+    #[Route('/articles', name: 'articles')]
+    public function articles(): Response
+    {
+        return new Response($this->twig->render('articles.html.twig', ['articles' => $this->em->getRepository(Article::class)->findAll()]));
     }
 
     #[Route('/fail', name: 'fail')]

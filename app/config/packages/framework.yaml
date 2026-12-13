@@ -4,3 +4,8 @@ framework:
     handle_all_throwables: true
     php_errors:
         log: true
+
+when@dev:
+    framework:
+        profiler:
+            enabled: true

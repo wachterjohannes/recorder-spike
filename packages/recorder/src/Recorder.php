@@ -82,6 +82,23 @@ final class Recorder implements RecorderInterface, ResetInterface
         return $span;
     }
 
+    public function startDetachedSpan(string $name, SpanKind $kind = SpanKind::Internal, array $attributes = []): SpanInterface
+    {
+        if (null === $this->traceId) {
+            return $this->nullSpan;
+        }
+        if (\count($this->spans) >= $this->maxSpans) {
+            ++$this->dropped;
+
+            return $this->nullSpan;
+        }
+        $parent = $this->stack[\count($this->stack) - 1] ?? null;
+        $span = new Span($this, bin2hex(random_bytes(8)), $parent?->spanId, $name, $kind, hrtime(true), $attributes);
+        $this->spans[] = $span;
+
+        return $span;
+    }
+
     public function addSnapshot(string $type, array $data, ?string $spanId = null): void
     {
         if (null === $this->traceId) {

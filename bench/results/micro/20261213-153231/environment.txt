@@ -1,0 +1,117 @@
+date: 2026-12-13T14:32:31Z (local So 13 Dez 2026 15:32:31 CET)
+uname: Darwin localhost 23.2.0 Darwin Kernel Version 23.2.0: Wed Nov 15 21:53:18 PST 2023; root:xnu-10002.61.3~2/RELEASE_ARM64_T6000 arm64
+cpu brand / ncpu / memsize:
+Apple M1 Pro
+10
+34359738368
+git commit: 3815298372c4ad847dfe6fae326705506739866f (dirty)
+phpbench 1.7.1
+phpbench: 
+
+--- php -v ---
+PHP 8.4.15 (cli) (built: Nov 18 2025 17:26:05) (NTS)
+Copyright (c) The PHP Group
+Built by Homebrew
+Zend Engine v4.4.15, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.15, Copyright (c), by Zend Technologies
+
+--- php -m ---
+[PHP Modules]
+bcmath
+bz2
+calendar
+Core
+ctype
+curl
+date
+dba
+dom
+exif
+FFI
+fileinfo
+filter
+ftp
+gd
+gettext
+gmp
+hash
+iconv
+intl
+json
+ldap
+libxml
+mbstring
+mysqli
+mysqlnd
+odbc
+openssl
+pcntl
+pcre
+PDO
+pdo_dblib
+pdo_mysql
+PDO_ODBC
+pdo_pgsql
+pdo_sqlite
+pgsql
+Phar
+posix
+random
+readline
+Reflection
+session
+shmop
+SimpleXML
+snmp
+soap
+sockets
+sodium
+SPL
+sqlite3
+standard
+sysvmsg
+sysvsem
+sysvshm
+tidy
+tokenizer
+xml
+xmlreader
+xmlwriter
+xsl
+Zend OPcache
+zip
+zlib
+
+[Zend Modules]
+Zend OPcache
+
+
+--- bench/php.ini ---
+; Production-like settings for the micro benchmarks. Always run with: php -n -c bench/php.ini
+; Xdebug is not loaded on purpose (the host PHP loads it through conf.d, -n skips that).
+; extension_dir is the compiled-in default of the Homebrew PHP (lib/php/20240924), where opcache.so lives.
+
+; OPcache is a shared Zend module and needs loading under -n.
+zend_extension=opcache
+opcache.enable=1
+opcache.enable_cli=1
+opcache.validate_timestamps=0
+opcache.memory_consumption=128
+opcache.interned_strings_buffer=16
+opcache.max_accelerated_files=20000
+; JIT is off, documented choice: PHP-FPM prod setups often run without it and the effect on
+; this I/O and allocation heavy code is small. Enable here to compare.
+opcache.jit=disable
+opcache.jit_buffer_size=0
+
+memory_limit=512M
+zend.exception_ignore_args=On
+zend.assertions=-1
+display_errors=stderr
+error_reporting=E_ALL
+date.timezone=UTC
+precision=14
+serialize_precision=-1
+
+; pdo_sqlite, sqlite3, mbstring, json, ctype, iconv, filter, posix, phar are built into this binary:
+; nothing to load with extension=. Check with: php -n -c bench/php.ini -m

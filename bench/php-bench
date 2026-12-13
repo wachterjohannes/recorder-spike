@@ -1,0 +1,3 @@
+#!/bin/sh
+# php binary for phpbench subprocesses: same settings as every other benchmark run.
+exec php -n -c "$(dirname "$0")/php.ini" "$@"

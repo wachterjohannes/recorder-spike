@@ -7,6 +7,7 @@ namespace Recorder\Bundle\Doctrine;
 use Doctrine\DBAL\Driver\Middleware\AbstractStatementMiddleware;
 use Doctrine\DBAL\Driver\Result;
 use Doctrine\DBAL\Driver\Statement;
+use Doctrine\DBAL\ParameterType;
 
 final class RecorderStatement extends AbstractStatementMiddleware
 {
@@ -15,9 +16,21 @@ final class RecorderStatement extends AbstractStatementMiddleware
         parent::__construct($statement);
     }
 
+    /** @var array<int|string, mixed> */
+    private array $params = [];
+    /** @var array<int|string, ParameterType> */
+    private array $types = [];
+
+    public function bindValue(int|string $param, mixed $value, ParameterType $type): void
+    {
+        $this->params[$param] = $value;
+        $this->types[$param] = $type;
+        parent::bindValue($param, $value, $type);
+    }
+
     public function execute(): Result
     {
-        $span = $this->connection->start($this->sql);
+        $span = $this->connection->start($this->sql, false, $this->params, $this->types);
         try {
             return parent::execute();
         } catch (\Throwable $e) {

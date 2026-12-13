@@ -72,6 +72,26 @@ final class FindingsDetector
         }
         usort($findings, static fn (array $a, array $b): int => [$a['type'], $b['total_duration_ms']] <=> [$b['type'], $a['total_duration_ms']]);
 
+        $calls = [];
+        foreach ($trace['spans'] as $span) {
+            $fingerprint = $span['attributes']['recorder.http.fingerprint'] ?? null;
+            if (\is_string($fingerprint)) {
+                $calls[$fingerprint][] = $span;
+            }
+        }
+        foreach ($calls as $spans) {
+            if (\count($spans) >= 2) {
+                $findings[] = [
+                    'type' => 'duplicate_http',
+                    'repetitions' => \count($spans),
+                    'request' => ($spans[0]['attributes']['http.request.method'] ?? '?').' '.($spans[0]['attributes']['server.address'] ?? '?'),
+                    'total_duration_ms' => round(array_sum(array_column($spans, 'duration')) / 1e6, 3),
+                    'span_ids' => \array_slice(array_column($spans, 'spanId'), 0, 3),
+                    'hint' => 'The same outgoing request ran '.\count($spans).' times in one trace. Reuse the first response.',
+                ];
+            }
+        }
+
         $slowest = $this->slowest($trace);
         if ([] !== $slowest) {
             $findings[] = ['type' => 'slowest_spans', 'spans' => $slowest];

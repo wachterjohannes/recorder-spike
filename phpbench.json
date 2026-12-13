@@ -1,0 +1,30 @@
+{
+    "$schema": "vendor/phpbench/phpbench/phpbench.schema.json",
+    "runner.bootstrap": "vendor/autoload.php",
+    "runner.path": "bench/benchmarks",
+    "runner.file_pattern": "*Bench.php",
+    "runner.warmup": 1,
+    "runner.retry_threshold": 5,
+    "runner.time_unit": "microseconds",
+    "runner.output_mode": "time",
+    "report.generators": {
+        "micro": {
+            "extends": "aggregate",
+            "cols": [
+                "benchmark",
+                "subject",
+                "set",
+                "revs",
+                "its",
+                "mem_peak",
+                "mode",
+                "mean",
+                "median",
+                "best",
+                "worst",
+                "stdev",
+                "rstdev"
+            ]
+        }
+    }
+}

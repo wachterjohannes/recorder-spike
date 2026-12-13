@@ -17,6 +17,7 @@ final class RecorderDriver extends AbstractDriverMiddleware
         private readonly StatementCounter $counter,
         private readonly int $textLimit,
         private readonly int $callerAfter,
+        private readonly string $connectionName = 'default',
     ) {
         parent::__construct($driver);
     }
@@ -30,6 +31,6 @@ final class RecorderDriver extends AbstractDriverMiddleware
             default => 'other_sql',
         };
 
-        return new RecorderConnection(parent::connect($params), $this->recorder, $this->counter, $system, $this->textLimit, $this->callerAfter);
+        return new RecorderConnection(parent::connect($params), $this->recorder, $this->counter, $system, $this->textLimit, $this->callerAfter, $this->connectionName);
     }
 }

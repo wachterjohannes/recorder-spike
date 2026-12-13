@@ -21,6 +21,14 @@ interface RecorderInterface
     public function startSpan(string $name, SpanKind $kind = SpanKind::Internal, array $attributes = []): SpanInterface;
 
     /**
+     * A span that does not become the parent of later spans. For work that overlaps, such as concurrent HTTP calls.
+     * The parent is the span that is current when this is called.
+     *
+     * @param array<string, string|int|float|bool|null> $attributes
+     */
+    public function startDetachedSpan(string $name, SpanKind $kind = SpanKind::Internal, array $attributes = []): SpanInterface;
+
+    /**
      * State that is not a duration: form, security, a serialized collector.
      *
      * @param array<string, mixed> $data

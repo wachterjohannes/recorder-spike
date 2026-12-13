@@ -36,6 +36,11 @@ final class NullRecorder implements RecorderInterface
         return $this->span;
     }
 
+    public function startDetachedSpan(string $name, SpanKind $kind = SpanKind::Internal, array $attributes = []): SpanInterface
+    {
+        return $this->span;
+    }
+
     public function addSnapshot(string $type, array $data, ?string $spanId = null): void
     {
     }

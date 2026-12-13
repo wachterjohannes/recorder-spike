@@ -6,9 +6,11 @@ namespace Recorder\Bundle;
 
 use Recorder\Bundle\Command\TraceCommand;
 use Recorder\Bundle\Command\TracesCommand;
+use Recorder\Bundle\DependencyInjection\ProfilerBridgePass;
 use Recorder\Bundle\Doctrine\RecorderMiddleware;
 use Recorder\Bundle\Doctrine\StatementCounter;
 use Recorder\Bundle\EventListener\RequestListener;
+use Recorder\Bundle\HttpClient\RecorderHttpClient;
 use Recorder\Cli\Commands;
 use Recorder\Finding\FindingsDetector;
 use Recorder\Level;
@@ -19,7 +21,9 @@ use Recorder\Sampler;
 use Recorder\Store\StoreFactory;
 use Recorder\Store\StoreInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
@@ -28,6 +32,12 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service_c
 
 final class RecorderBundle extends AbstractBundle
 {
+    public function build(ContainerBuilder $container): void
+    {
+        // Before DoctrineBundle's MiddlewaresPass, so the debug middleware is gone when middlewares are collected.
+        $container->addCompilerPass(new ProfilerBridgePass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 10);
+    }
+
     public function configure(DefinitionConfigurator $definition): void
     {
         $definition->rootNode()
@@ -87,5 +97,16 @@ final class RecorderBundle extends AbstractBundle
         $services->set('recorder.doctrine.middleware', RecorderMiddleware::class)
             ->args([service('recorder'), service('recorder.statement_counter'), $config['db_text_limit'], $config['caller_after_repetitions']])
             ->tag('doctrine.middleware');
+        $this->registerHttpClient($services);
+    }
+
+    private function registerHttpClient(\Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator $services): void
+    {
+        if (!trait_exists(\Symfony\Component\HttpClient\AsyncDecoratorTrait::class)) {
+            return;
+        }
+        $services->set('recorder.http_client', RecorderHttpClient::class)
+            ->decorate('http_client', null, 0, ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
+            ->args([service('recorder.http_client.inner'), service('recorder')]);
     }
 }

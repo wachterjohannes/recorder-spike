@@ -8,7 +8,9 @@ use Doctrine\DBAL\Driver\Connection;
 use Doctrine\DBAL\Driver\Middleware\AbstractConnectionMiddleware;
 use Doctrine\DBAL\Driver\Result;
 use Doctrine\DBAL\Driver\Statement;
+use Doctrine\DBAL\ParameterType;
 use Recorder\Finding\SqlNormalizer;
+use Recorder\Level;
 use Recorder\RecorderInterface;
 use Recorder\SpanInterface;
 use Recorder\SpanKind;
@@ -22,6 +24,7 @@ final class RecorderConnection extends AbstractConnectionMiddleware
         private readonly string $system,
         private readonly int $textLimit,
         private readonly int $callerAfter,
+        private readonly string $connectionName = 'default',
     ) {
         parent::__construct($connection);
     }
@@ -58,9 +61,12 @@ final class RecorderConnection extends AbstractConnectionMiddleware
     }
 
     /**
+     * @param array<int|string, mixed>         $params only collected at level full
+     * @param array<int|string, ParameterType> $types
+     *
      * @internal
      */
-    public function start(string $sql, bool $inline = false): SpanInterface
+    public function start(string $sql, bool $inline = false, array $params = [], array $types = []): SpanInterface
     {
         if (!$this->recorder->isRecording()) {
             return $this->recorder->startSpan('');
@@ -75,11 +81,39 @@ final class RecorderConnection extends AbstractConnectionMiddleware
             'db.operation.name' => $operation,
             'db.query.text' => \strlen($sql) > $this->textLimit ? substr($sql, 0, $this->textLimit).'…' : $sql,
         ];
+        if ('default' !== $this->connectionName) {
+            $attributes['recorder.db.connection'] = $this->connectionName;
+        }
+        if (Level::Full === $this->recorder->level()) {
+            foreach ($params as $key => $value) {
+                $attributes['db.query.parameter.'.$key] = \is_scalar($value) || null === $value ? $value : '['.get_debug_type($value).']';
+            }
+            foreach ($types as $key => $type) {
+                $attributes['recorder.db.parameter_type.'.$key] = $type->name;
+            }
+            $attributes['recorder.db.backtrace'] = $this->backtrace();
+        }
         if ($this->counter->increment($sql) === $this->callerAfter) {
             $attributes += $this->caller();
         }
 
         return $this->recorder->startSpan($operation, SpanKind::Client, $attributes);
+    }
+
+    /**
+     * Frames above the middleware, without arguments, as the Doctrine panel shows them.
+     */
+    private function backtrace(): string
+    {
+        $frames = [];
+        foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS, 60) as $frame) {
+            if (isset($frame['file']) && str_starts_with($frame['file'], \dirname(__DIR__))) {
+                continue;
+            }
+            $frames[] = $frame;
+        }
+
+        return json_encode($frames, \JSON_PARTIAL_OUTPUT_ON_ERROR | \JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]';
     }
 
     /**

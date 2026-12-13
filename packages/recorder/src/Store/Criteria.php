@@ -13,6 +13,7 @@ final class Criteria
         public readonly ?float $slowerThanMs = null,
         public readonly ?\DateTimeImmutable $since = null,
         public readonly int $limit = 20,
+        public readonly ?string $profileToken = null,
     ) {
     }
 }
