@@ -84,6 +84,35 @@ final class FaultTest extends TestCase
         self::assertSame(1, $logger->count);
     }
 
+    public function testReadOnlyDirectoryIsLoggedOnceAndNeverBreaksTheRequest(): void
+    {
+        $dir = sys_get_temp_dir().'/recorder-ro-'.bin2hex(random_bytes(4));
+        mkdir($dir, 0o755);
+        chmod($dir, 0o555);
+        if (is_writable($dir)) {
+            rmdir($dir);
+            self::markTestSkipped('The directory stays writable (running as root?).');
+        }
+        $logger = new class extends AbstractLogger {
+            public int $count = 0;
+
+            public function log(mixed $level, string|\Stringable $message, array $context = []): void
+            {
+                ++$this->count;
+            }
+        };
+        Gate::reset('log');
+        $listener = new RequestListener(new Recorder(), static fn (): StoreInterface => new FilesystemStore($dir), $logger);
+
+        for ($i = 0; $i < 10; ++$i) {
+            $this->handleRequest($listener, '/ro'.$i);
+        }
+
+        self::assertSame(1, $logger->count);
+        chmod($dir, 0o755);
+        rmdir($dir);
+    }
+
     public function testStoreThatGarbagesDoesNotBreak(): void
     {
         $listener = new RequestListener(new Recorder(), static fn (): StoreInterface => new FaultyStore('garbage'));

@@ -31,7 +31,7 @@ final class FilesystemStore implements StoreInterface
         $file = $this->directory.'/traces-'.gmdate('Ymd', intdiv($trace->startUnixNano, 1_000_000_000)).'.ndjson';
         $isNewFile = !is_file($file);
         // The leading newline keeps a line that an earlier crashed write left unfinished from swallowing this one. The reader skips empty lines.
-        if (false === file_put_contents($file, "\n".$line, \FILE_APPEND | \LOCK_EX)) {
+        if (false === @file_put_contents($file, "\n".$line, \FILE_APPEND | \LOCK_EX)) {
             throw new \RuntimeException(\sprintf('Cannot write "%s".', $file));
         }
         if ($isNewFile) {
