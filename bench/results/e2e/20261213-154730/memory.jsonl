@@ -1,0 +1,12 @@
+{"variant":"A","route":"typical","requests":300,"peak_bytes_median":599832,"peak_bytes_min":599832,"peak_bytes_max":599896}
+{"variant":"A","route":"nplus1","requests":300,"peak_bytes_median":1730872,"peak_bytes_min":1730872,"peak_bytes_max":1730936}
+{"variant":"B","route":"typical","requests":300,"peak_bytes_median":601528,"peak_bytes_min":601528,"peak_bytes_max":601592}
+{"variant":"B","route":"nplus1","requests":300,"peak_bytes_median":1732568,"peak_bytes_min":1732568,"peak_bytes_max":1732632}
+{"variant":"C","route":"typical","requests":300,"peak_bytes_median":655960,"peak_bytes_min":655960,"peak_bytes_max":675400}
+{"variant":"C","route":"nplus1","requests":300,"peak_bytes_median":1916128,"peak_bytes_min":1916128,"peak_bytes_max":1916192}
+{"variant":"D","route":"typical","requests":300,"peak_bytes_median":655960,"peak_bytes_min":655960,"peak_bytes_max":675400}
+{"variant":"D","route":"nplus1","requests":300,"peak_bytes_median":1991296,"peak_bytes_min":1991296,"peak_bytes_max":1991360}
+{"variant":"E","route":"typical","requests":301,"peak_bytes_median":684328,"peak_bytes_min":684328,"peak_bytes_max":684392}
+{"variant":"E","route":"nplus1","requests":301,"peak_bytes_median":2149256,"peak_bytes_min":2149256,"peak_bytes_max":2149320}
+{"variant":"F","route":"typical","requests":300,"peak_bytes_median":737256,"peak_bytes_min":737256,"peak_bytes_max":737320}
+{"variant":"F","route":"nplus1","requests":301,"peak_bytes_median":4504184,"peak_bytes_min":4504184,"peak_bytes_max":4504248}

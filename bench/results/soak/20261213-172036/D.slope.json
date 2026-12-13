@@ -1,0 +1,12 @@
+{
+    "samples": 18,
+    "first_request": 15000,
+    "last_request": 100000,
+    "memory_usage_slope_bytes_per_1000_requests": 0,
+    "rss_slope_kb_per_1000_requests": -0.11,
+    "memory_usage_min": "2202160",
+    "memory_usage_max": "2202160",
+    "rss_kb_min": "39472",
+    "rss_kb_max": "39488",
+    "peak_max": "2227984"
+}
