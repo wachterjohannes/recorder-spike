@@ -21,6 +21,20 @@ interface RecorderInterface
     public function startSpan(string $name, SpanKind $kind = SpanKind::Internal, array $attributes = []): SpanInterface;
 
     /**
+     * State that is not a duration: form, security, a serialized collector.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function addSnapshot(string $type, array $data, ?string $spanId = null): void;
+
+    /**
+     * Spans of the running trace, in start order. Empty when nothing records.
+     *
+     * @return list<Span>
+     */
+    public function spans(): array;
+
+    /**
      * Ends the running trace and returns it. Null when no trace is running.
      */
     public function finish(): ?Trace;

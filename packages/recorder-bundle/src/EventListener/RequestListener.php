@@ -6,7 +6,9 @@ namespace Recorder\Bundle\EventListener;
 
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Recorder\Level;
 use Recorder\RecorderInterface;
+use Recorder\Sampler;
 use Recorder\SpanInterface;
 use Recorder\Store\StoreInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -24,15 +26,22 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 final class RequestListener
 {
+    private const SKIPPED_HEADERS = ['authorization', 'cookie', 'set-cookie', 'proxy-authorization', 'x-api-key'];
+
     private ?SpanInterface $rootSpan = null;
+    private static bool $shutdownRegistered = false;
+    private static int $lastLogAt = 0;
 
     /**
-     * @param \Closure(): StoreInterface $store resolved late, so a bad DSN cannot break the request
+     * @param \Closure(): StoreInterface $store       resolved late, so a bad DSN cannot break the request
+     * @param list<string>               $ignorePaths regular expressions, matched against the path. A match gets no recording at all.
      */
     public function __construct(
         private readonly RecorderInterface $recorder,
         private readonly \Closure $store,
         private readonly LoggerInterface $logger = new NullLogger(),
+        private readonly Sampler $sampler = new Sampler(),
+        private readonly array $ignorePaths = [],
     ) {
     }
 
@@ -44,12 +53,29 @@ final class RequestListener
         }
         $this->guard(function () use ($event): void {
             $request = $event->getRequest();
+            foreach ($this->ignorePaths as $pattern) {
+                if (1 === preg_match($pattern, $request->getPathInfo())) {
+                    return;
+                }
+            }
+            if (!self::$shutdownRegistered) {
+                self::$shutdownRegistered = true;
+                register_shutdown_function($this->onShutdown(...));
+            }
             // The raw path can carry tokens and ids. The name is replaced by the route name on terminate.
             $this->rootSpan = $this->recorder->startTrace('http', $request->getMethod(), [
                 'http.request.method' => $request->getMethod(),
                 'url.scheme' => $request->getScheme(),
                 'server.address' => $request->getHost(),
             ]);
+            if (Level::Full === $this->recorder->level()) {
+                $this->rootSpan->setAttribute('url.query', $request->getQueryString());
+                foreach ($request->headers->all() as $name => $values) {
+                    if (!\in_array($name, self::SKIPPED_HEADERS, true)) {
+                        $this->rootSpan->setAttribute('http.request.header.'.$name, implode(', ', $values));
+                    }
+                }
+            }
         });
     }
 
@@ -102,7 +128,8 @@ final class RequestListener
         });
     }
 
-    #[AsEventListener(event: KernelEvents::TERMINATE, priority: 1024)]
+    // After the profiler (priority -1024): its storage adds snapshots to the running trace first.
+    #[AsEventListener(event: KernelEvents::TERMINATE, priority: -2048)]
     public function onTerminate(TerminateEvent $event): void
     {
         if (!$this->recorder->isRecording()) {
@@ -117,14 +144,45 @@ final class RequestListener
             // Ended here, not on kernel.response, so streamed responses keep their queries under the root.
             $this->rootSpan?->end();
             $trace = $this->recorder->finish();
-            if (null !== $trace) {
+            if (null !== $trace && $this->sampler->keep($trace)) {
                 ($this->store)()->write($trace);
             }
         } catch (\Throwable $e) {
             $this->recorder->finish();
-            $this->logger->error('Recorder failed to write a trace: '.$e->getMessage());
+            $this->logFailure('Recorder failed to write a trace: '.$e->getMessage());
         } finally {
             $this->rootSpan = null;
+        }
+    }
+
+    /**
+     * A fatal error or exit() skips kernel.terminate. The trace of such a request is the one an agent wants most.
+     *
+     * @internal
+     */
+    public function onShutdown(): void
+    {
+        if (!$this->recorder->isRecording()) {
+            return;
+        }
+        try {
+            $error = error_get_last();
+            $fatal = null !== $error && (\E_ERROR | \E_CORE_ERROR | \E_COMPILE_ERROR | \E_PARSE) & $error['type'];
+            $this->rootSpan?->setAttribute('recorder.incomplete', true);
+            if ($fatal) {
+                // The message is left out: it can carry data. The type and the place are enough.
+                $this->rootSpan?->setAttribute('exception.type', 'php.fatal_error');
+                $this->rootSpan?->setAttribute('code.file.path', $error['file']);
+                $this->rootSpan?->setAttribute('code.line.number', $error['line']);
+                $this->rootSpan?->setError();
+            }
+            $this->rootSpan?->end();
+            $trace = $this->recorder->finish();
+            if (null !== $trace && $this->sampler->keep($trace)) {
+                ($this->store)()->write($trace);
+            }
+        } catch (\Throwable $e) {
+            $this->logFailure('Recorder failed to write a trace at shutdown: '.$e->getMessage());
         }
     }
 
@@ -133,7 +191,20 @@ final class RequestListener
         try {
             $work();
         } catch (\Throwable $e) {
-            $this->logger->error('Recorder failed: '.$e->getMessage());
+            $this->logFailure('Recorder failed: '.$e->getMessage());
         }
+    }
+
+    /**
+     * At most one log line a minute per process. A dead store must not turn into a flood of log lines.
+     */
+    private function logFailure(string $message): void
+    {
+        $now = time();
+        if ($now - self::$lastLogAt < 60) {
+            return;
+        }
+        self::$lastLogAt = $now;
+        $this->logger->error($message);
     }
 }

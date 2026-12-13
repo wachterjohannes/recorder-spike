@@ -1,0 +1,7 @@
+# Services only. PHP runs on the host. Start with: devbox env up (never docker compose directly).
+services:
+    redis:
+        image: redis:7-alpine
+        ports:
+            - "6379:6379"
+        command: ["redis-server", "--save", "", "--appendonly", "no"]

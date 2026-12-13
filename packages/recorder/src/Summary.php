@@ -25,7 +25,14 @@ final class Summary
             }
         }
 
-        return [
+        $profile = null;
+        foreach ($trace['snapshots'] ?? [] as $snapshot) {
+            if ('profile' === $snapshot['type']) {
+                $profile = $snapshot['data'];
+                break;
+            }
+        }
+        $summary = [
             'traceId' => $trace['traceId'],
             'type' => $trace['type'],
             'name' => $root['name'] ?? '',
@@ -37,5 +44,10 @@ final class Summary
             'span_count' => \count($trace['spans']),
             'db_query_count' => $queries,
         ];
+        if (null !== $profile) {
+            $summary['profile'] = $profile;
+        }
+
+        return $summary;
     }
 }

@@ -36,7 +36,7 @@ final class FilesystemStoreTest extends TestCase
 
         $files = glob($this->dir.'/*.ndjson') ?: [];
         self::assertCount(1, $files);
-        self::assertCount(2, file($files[0], \FILE_IGNORE_NEW_LINES) ?: []);
+        self::assertCount(2, array_filter(file($files[0], \FILE_IGNORE_NEW_LINES) ?: []));
         $read = $store->read($second->traceId);
         self::assertSame('GET /b', $read['spans'][0]['name'] ?? null);
         self::assertNull($store->read(str_repeat('0', 32)));
@@ -72,7 +72,35 @@ final class FilesystemStoreTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/^((?!secret).)*$/s');
-        StoreFactory::fromDsn('redis://secret@host');
+        StoreFactory::fromDsn('memcached://secret@host');
+    }
+
+    public function testPurgeAndRetention(): void
+    {
+        $store = new FilesystemStore($this->dir, 2);
+        @mkdir($this->dir, 0o775, true);
+        file_put_contents($this->dir.'/traces-'.gmdate('Ymd', time() - 10 * 86400).'.ndjson', "\n{}");
+        file_put_contents($this->dir.'/traces-'.gmdate('Ymd', time() - 86400).'.ndjson', "\n{}");
+
+        $store->write($this->trace('GET /today'));
+
+        self::assertCount(2, glob($this->dir.'/*.ndjson') ?: [], 'the 10 day old file is gone');
+        $store->purge();
+        self::assertCount(0, $store->find(new Criteria()));
+    }
+
+    public function testATruncatedLineDoesNotSwallowTheNextTrace(): void
+    {
+        $store = new FilesystemStore($this->dir);
+        $first = $this->trace('GET /first');
+        $store->write($first);
+        $file = (glob($this->dir.'/*.ndjson') ?: [])[0];
+        file_put_contents($file, "\n".'{"traceId":"cut off', \FILE_APPEND);
+        $second = $this->trace('GET /second');
+        $store->write($second);
+
+        self::assertNotNull($store->read($first->traceId));
+        self::assertNotNull($store->read($second->traceId));
     }
 
     private function trace(string $name, bool $error = false): Trace

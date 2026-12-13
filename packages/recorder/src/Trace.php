@@ -12,8 +12,9 @@ final class Trace
     public const FORMAT_VERSION = 1;
 
     /**
-     * @param list<Span>           $spans
-     * @param array<string, mixed> $resource
+     * @param list<Span>                                                             $spans
+     * @param array<string, mixed>                                                   $resource
+     * @param list<array{type: string, data: array<string, mixed>, spanId: ?string}> $snapshots
      */
     public function __construct(
         public readonly string $traceId,
@@ -26,6 +27,7 @@ final class Trace
         public readonly array $spans,
         public readonly int $droppedSpans,
         public readonly bool $error,
+        public readonly array $snapshots = [],
     ) {
     }
 
@@ -50,7 +52,7 @@ final class Trace
             'resource' => $this->resource,
             'droppedSpans' => $this->droppedSpans,
             'spans' => $spans,
-            'snapshots' => [],
+            'snapshots' => $this->snapshots,
         ];
     }
 }

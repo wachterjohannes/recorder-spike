@@ -162,6 +162,20 @@ final class RecorderBundleTest extends TestCase
         self::assertSame('GET', $trace['spans'][0]['name']);
     }
 
+    public function testDisabledRecorderIsANullRecorderAndRecordsNothing(): void
+    {
+        $this->kernel->shutdown();
+        $this->kernel = new TestKernel($this->dir, null, false);
+        $this->kernel->boot();
+
+        $this->request('/nplus1');
+
+        self::assertCount(0, $this->store()->find(new Criteria()));
+        $locator = $this->kernel->getContainer()->get('test.service_container');
+        self::assertInstanceOf(ContainerInterface::class, $locator);
+        self::assertInstanceOf(\Recorder\NullRecorder::class, $locator->get('recorder'));
+    }
+
     public function testUnsupportedDsnDoesNotBreakTheResponse(): void
     {
         $this->kernel->shutdown();

@@ -22,6 +22,8 @@ final class Recorder implements RecorderInterface, ResetInterface
     /** @var list<Span> */
     private array $stack = [];
     private int $dropped = 0;
+    /** @var list<array{type: string, data: array<string, mixed>, spanId: ?string}> */
+    private array $snapshots = [];
     private readonly NullSpan $nullSpan;
 
     /**
@@ -80,6 +82,19 @@ final class Recorder implements RecorderInterface, ResetInterface
         return $span;
     }
 
+    public function addSnapshot(string $type, array $data, ?string $spanId = null): void
+    {
+        if (null === $this->traceId) {
+            return;
+        }
+        $this->snapshots[] = ['type' => $type, 'data' => $data, 'spanId' => $spanId];
+    }
+
+    public function spans(): array
+    {
+        return $this->spans;
+    }
+
     public function finish(): ?Trace
     {
         if (null === $this->traceId || null === $this->root) {
@@ -110,6 +125,7 @@ final class Recorder implements RecorderInterface, ResetInterface
             $this->spans,
             $this->dropped,
             $error,
+            $this->snapshots,
         );
         $this->reset();
 
@@ -123,6 +139,7 @@ final class Recorder implements RecorderInterface, ResetInterface
         $this->spans = [];
         $this->stack = [];
         $this->dropped = 0;
+        $this->snapshots = [];
     }
 
     /**

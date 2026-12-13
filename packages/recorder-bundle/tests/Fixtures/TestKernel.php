@@ -17,7 +17,7 @@ final class TestKernel extends Kernel
 {
     use MicroKernelTrait;
 
-    public function __construct(private readonly string $varDir, private readonly ?string $dsn = null, string $environment = 'prod')
+    public function __construct(private readonly string $varDir, private readonly ?string $dsn = null, private readonly bool $enabled = true, string $environment = 'prod')
     {
         parent::__construct($environment, false);
     }
@@ -36,7 +36,7 @@ final class TestKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return $this->varDir.'/cache';
+        return $this->varDir.'/cache/'.md5(var_export([$this->dsn, $this->enabled], true));
     }
 
     public function getLogDir(): string
@@ -48,7 +48,7 @@ final class TestKernel extends Kernel
     {
         $container->loadFromExtension('framework', ['secret' => 'test', 'test' => true, 'http_method_override' => false, 'handle_all_throwables' => true, 'php_errors' => ['log' => false]]);
         $container->loadFromExtension('doctrine', ['dbal' => ['url' => 'sqlite:///:memory:']]);
-        $container->loadFromExtension('recorder', ['dsn' => $this->dsn ?? 'file://'.$this->varDir.'/recorder']);
+        $container->loadFromExtension('recorder', ['enabled' => $this->enabled, 'dsn' => $this->dsn ?? 'file://'.$this->varDir.'/recorder']);
         $container->register(TestController::class)->setAutowired(true)->setAutoconfigured(true)->setPublic(true);
     }
 

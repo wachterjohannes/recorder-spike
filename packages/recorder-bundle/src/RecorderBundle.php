@@ -12,8 +12,10 @@ use Recorder\Bundle\EventListener\RequestListener;
 use Recorder\Cli\Commands;
 use Recorder\Finding\FindingsDetector;
 use Recorder\Level;
+use Recorder\NullRecorder;
 use Recorder\Recorder;
 use Recorder\RecorderInterface;
+use Recorder\Sampler;
 use Recorder\Store\StoreFactory;
 use Recorder\Store\StoreInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -38,6 +40,11 @@ final class RecorderBundle extends AbstractBundle
                 ->integerNode('caller_after_repetitions')->defaultValue(3)->end()
                 ->integerNode('n_plus_one_threshold')->defaultValue(5)->end()
                 ->scalarNode('service_name')->defaultValue('app')->end()
+                ->arrayNode('sampling')->addDefaultsIfNotSet()->children()
+                    ->floatNode('rate')->defaultValue(1.0)->min(0.0)->max(1.0)->end()
+                    ->floatNode('slow_threshold_ms')->defaultValue(0.0)->min(0.0)->end()
+                ->end()->end()
+                ->arrayNode('ignore_paths')->scalarPrototype()->end()->defaultValue(['#^/(_wdt|_profiler)(/|$)#'])->end()
             ->end();
     }
 
@@ -58,6 +65,13 @@ final class RecorderBundle extends AbstractBundle
         $services->set('recorder.command.trace', TraceCommand::class)->args([service('recorder.commands')])->tag('console.command');
 
         if (!$config['enabled']) {
+            $services->set('recorder', NullRecorder::class);
+            $services->alias(RecorderInterface::class, 'recorder');
+            $services->set('recorder.statement_counter', StatementCounter::class)->tag('kernel.reset', ['method' => 'reset']);
+            $services->set('recorder.doctrine.middleware', RecorderMiddleware::class)
+                ->args([service('recorder'), service('recorder.statement_counter'), $config['db_text_limit'], $config['caller_after_repetitions']])
+                ->tag('doctrine.middleware');
+
             return;
         }
 
@@ -65,9 +79,10 @@ final class RecorderBundle extends AbstractBundle
             ->args([Level::from($config['level']), $config['max_spans'], ['service.name' => $config['service_name'], 'deployment.environment.name' => '%kernel.environment%']])
             ->tag('kernel.reset', ['method' => 'reset']);
         $services->alias(RecorderInterface::class, 'recorder');
+        $services->set('recorder.sampler', Sampler::class)->args([$config['sampling']['rate'], $config['sampling']['slow_threshold_ms']]);
         $services->set('recorder.statement_counter', StatementCounter::class)->tag('kernel.reset', ['method' => 'reset']);
         $services->set('recorder.listener', RequestListener::class)
-            ->args([service('recorder'), service_closure('recorder.store'), service('logger')->nullOnInvalid()])
+            ->args([service('recorder'), service_closure('recorder.store'), service('logger')->nullOnInvalid(), service('recorder.sampler'), $config['ignore_paths']])
             ->autoconfigure();
         $services->set('recorder.doctrine.middleware', RecorderMiddleware::class)
             ->args([service('recorder'), service('recorder.statement_counter'), $config['db_text_limit'], $config['caller_after_repetitions']])

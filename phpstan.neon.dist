@@ -5,3 +5,5 @@ parameters:
         - packages/recorder-bundle/src
         - packages/recorder/tests
         - packages/recorder-bundle/tests
+    excludePaths:
+        - packages/recorder-bundle/tests/Fixtures/fatal.php

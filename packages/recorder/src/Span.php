@@ -102,6 +102,27 @@ final class Span implements SpanInterface
         $this->recorder->spanEnded($this);
     }
 
+    /**
+     * @return array<string, string|int|float|bool|null>
+     */
+    public function attributes(): array
+    {
+        return $this->attributes;
+    }
+
+    public function name(): string
+    {
+        return $this->name;
+    }
+
+    /**
+     * Duration so far, also for a span that is still open.
+     */
+    public function elapsedNs(): int
+    {
+        return (0 === $this->endHr ? (int) hrtime(true) : $this->endHr) - $this->startHr;
+    }
+
     public function isError(): bool
     {
         return $this->error;

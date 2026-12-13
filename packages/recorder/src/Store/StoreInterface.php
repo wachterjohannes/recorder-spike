@@ -23,4 +23,9 @@ interface StoreInterface
      * @return array<string, mixed>|null
      */
     public function read(string $traceId): ?array;
+
+    /**
+     * Removes every trace.
+     */
+    public function purge(): void;
 }

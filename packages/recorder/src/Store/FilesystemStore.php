@@ -12,7 +12,10 @@ use Recorder\Trace;
  */
 final class FilesystemStore implements StoreInterface
 {
-    public function __construct(private readonly string $directory)
+    /**
+     * @param int $retentionDays day files older than this are deleted when a new day file is created
+     */
+    public function __construct(private readonly string $directory, private readonly int $retentionDays = 7)
     {
     }
 
@@ -26,8 +29,30 @@ final class FilesystemStore implements StoreInterface
             throw new \RuntimeException('Cannot encode trace: '.json_last_error_msg());
         }
         $file = $this->directory.'/traces-'.gmdate('Ymd', intdiv($trace->startUnixNano, 1_000_000_000)).'.ndjson';
-        if (false === file_put_contents($file, $line."\n", \FILE_APPEND | \LOCK_EX)) {
+        $isNewFile = !is_file($file);
+        // The leading newline keeps a line that an earlier crashed write left unfinished from swallowing this one. The reader skips empty lines.
+        if (false === file_put_contents($file, "\n".$line, \FILE_APPEND | \LOCK_EX)) {
             throw new \RuntimeException(\sprintf('Cannot write "%s".', $file));
+        }
+        if ($isNewFile) {
+            $this->prune();
+        }
+    }
+
+    public function purge(): void
+    {
+        foreach (glob($this->directory.'/traces-*.ndjson') ?: [] as $file) {
+            @unlink($file);
+        }
+    }
+
+    private function prune(): void
+    {
+        $oldest = gmdate('Ymd', time() - $this->retentionDays * 86400);
+        foreach (glob($this->directory.'/traces-*.ndjson') ?: [] as $file) {
+            if (preg_match('/traces-(\d{8})\.ndjson$/', $file, $m) && $m[1] < $oldest) {
+                @unlink($file);
+            }
         }
     }
 
