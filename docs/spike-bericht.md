@@ -29,7 +29,7 @@ Differenz zu A, gepaart, 10 Wiederholungen, Mittel ± 95 %-Intervall. Variante: 
 | D | +0,41 ± 0,02 | −15 % | −18 % | +0,17 ms | Rauschen |
 | E | +0,57 ± 0,02 | −37 % | Port-Erschöpfung | +0,57 ms | Rauschen |
 | E2 | +0,61 ± 0,01 | −36 % | −36 % | +0,32 ms | +9,6 ± 8 ms (Dockerlast) |
-| F | +0,54 ± 0,04 | −26 % | −23 % | +0,29 ms | +25 ± 11 ms |
+| F | +0,54 ± 0,04 | −26 % | −23 % | +0,25 ms | +25 ± 11 ms |
 
 Absolut: A braucht 2,3 ms CPU je Request. D braucht 2,7 ms.
 Mixed-Traffic (90/8/2 `/typical`, `/nplus1`, `/fail`) bei 600 req/s: D CPU +0,43 ms, p50 +0,18 ms.
@@ -100,4 +100,4 @@ Die ersten E-Werte (neue Verbindung je Request, c≥8) sind durch Port-Erschöpf
 
 ## Qualität
 
-PHPUnit: 66 Tests, 760 Assertions, grün (davon 4 gegen Postgres, 6 gegen Redis). PHPStan Level 8 ohne Fehler. php-cs-fixer sauber.
+PHPUnit: 66 Tests, 760 Assertions, grün (davon 4 gegen Postgres und 4 gegen Redis). PHPStan Level 8 ohne Fehler. php-cs-fixer sauber.
