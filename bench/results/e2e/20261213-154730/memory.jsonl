@@ -10,3 +10,5 @@
 {"variant":"E","route":"nplus1","requests":301,"peak_bytes_median":2149256,"peak_bytes_min":2149256,"peak_bytes_max":2149320}
 {"variant":"F","route":"typical","requests":300,"peak_bytes_median":737256,"peak_bytes_min":737256,"peak_bytes_max":737320}
 {"variant":"F","route":"nplus1","requests":301,"peak_bytes_median":4504184,"peak_bytes_min":4504184,"peak_bytes_max":4504248}
+{"variant":"A","route":"heavy","requests":10,"peak_bytes_median":562176}
+{"variant":"D","route":"heavy","requests":10,"peak_bytes_median":1952728}
