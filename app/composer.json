@@ -1,0 +1,23 @@
+{
+    "name": "recorder/demo-app",
+    "type": "project",
+    "license": "MIT",
+    "repositories": [
+        { "type": "path", "url": "../packages/recorder" },
+        { "type": "path", "url": "../packages/recorder-bundle" }
+    ],
+    "require": {
+        "php": ">=8.4.1",
+        "doctrine/doctrine-bundle": "^3.0",
+        "doctrine/orm": "^3.5",
+        "recorder/recorder": "@dev",
+        "recorder/recorder-bundle": "@dev",
+        "symfony/console": "^8.2",
+        "symfony/dotenv": "^8.2",
+        "symfony/framework-bundle": "^8.2",
+        "symfony/runtime": "^8.2",
+        "symfony/yaml": "^8.2"
+    },
+    "autoload": { "psr-4": { "App\\": "src/" } },
+    "config": { "sort-packages": true, "allow-plugins": { "symfony/runtime": true } }
+}

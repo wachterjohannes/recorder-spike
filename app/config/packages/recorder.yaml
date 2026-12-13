@@ -1,0 +1,4 @@
+recorder:
+    dsn: '%env(resolve:RECORDER_DSN)%'
+    level: minimal
+    service_name: recorder-demo

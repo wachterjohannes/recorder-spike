@@ -43,11 +43,11 @@ final class FilesystemStore implements StoreInterface
             if (!$this->matches($summary, $trace, $criteria)) {
                 continue;
             }
-            $result[] = $summary;
+            $result[] = [$trace['start'], $summary];
         }
-        usort($result, static fn (array $a, array $b): int => strcmp($b['start'], $a['start']));
+        usort($result, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
 
-        return \array_slice($result, 0, $criteria->limit);
+        return \array_slice(array_column($result, 1), 0, $criteria->limit);
     }
 
     public function read(string $traceId): ?array
