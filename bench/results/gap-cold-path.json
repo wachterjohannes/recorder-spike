@@ -1,0 +1,32 @@
+{
+    "hot (no work between queries)": {
+        "polluter_us": 0,
+        "none_us_per_query": 3.2,
+        "wrappers_delta_us": 0.72,
+        "recording_delta_us": 2.01
+    },
+    "php work ~50us between queries": {
+        "polluter_us": 47.4,
+        "none_us_per_query": 4.32,
+        "wrappers_delta_us": 0.93,
+        "recording_delta_us": 2.58
+    },
+    "touch 1 MB between queries": {
+        "polluter_us": 428.3,
+        "none_us_per_query": 5.72,
+        "wrappers_delta_us": 0.88,
+        "recording_delta_us": 3.4
+    },
+    "touch 16 MB between queries": {
+        "polluter_us": 6905.6,
+        "none_us_per_query": 33.47,
+        "wrappers_delta_us": 5.11,
+        "recording_delta_us": 12.94
+    },
+    "php work + touch 16 MB": {
+        "polluter_us": 6870,
+        "none_us_per_query": 25.97,
+        "wrappers_delta_us": 2.96,
+        "recording_delta_us": 9.88
+    }
+}

@@ -1,0 +1,3 @@
+Same machine and php.ini as the first run. Difference: app/vendor built with "composer dump-autoload --classmap-authoritative".
+Pass "preload" adds opcache.preload with Symfony's generated preload file of the variant's container.
+Variant B is the new B: enabled false registers no Doctrine middleware.

@@ -98,7 +98,13 @@ CONF
     ( cd "$ROOT/app" && RECORDER_VARIANT="$VARIANT" APP_ENV=prod APP_DEBUG=0 \
         php -n -c "$ROOT/bench/php.ini" bin/console cache:warmup >/dev/null 2>&1 )
     : > "$RUN/fpm-access.log"
-    "$FPM" -n -c "$ROOT/bench/php.ini" -y "$RUN/fpm.conf"
+    INI="$ROOT/bench/php.ini"
+    if [ -n "${BENCH_PRELOAD:-}" ]; then
+        # Symfony's preload file of this variant's container, as config/preload.php would load it
+        INI="$RUN/php-preload.ini"
+        { cat "$ROOT/bench/php.ini"; echo "opcache.preload=$ROOT/app/var/cache/prod$VARIANT/App_KernelProdContainer$VARIANT.preload.php"; } > "$INI"
+    fi
+    "$FPM" -n -c "$INI" -y "$RUN/fpm.conf"
     nginx -c "$RUN/nginx.conf" -p "$RUN"
     for i in $(seq 1 30); do
         curl -s -o /dev/null "http://127.0.0.1:$PORT/empty" && break

@@ -15,4 +15,10 @@ final class Kernel extends BaseKernel
     {
         return $this->getProjectDir().'/var/cache/'.$this->environment.($_SERVER['RECORDER_VARIANT'] ?? '');
     }
+
+    // One container class per variant, so bench/gap/paired.php can boot several variants in one process.
+    protected function getContainerClass(): string
+    {
+        return parent::getContainerClass().($_SERVER['RECORDER_VARIANT'] ?? '');
+    }
 }

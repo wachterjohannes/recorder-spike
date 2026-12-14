@@ -1,7 +1,7 @@
 #!/bin/sh
 # Per-phase time inside php-fpm, from the in-app probe. Phases (microseconds since the first line of index.php):
 # request = boot + container, response = routing + controller, terminate = response sent, end = terminate listeners incl. the Recorder flush.
-# Usage: phases.sh OUTFILE ROUTE "VARIANTS" REPS
+# Usage: [PRELOAD=1] phases.sh OUTFILE ROUTE "VARIANTS" REPS
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; E2E="$ROOT/bench/e2e"; RUN="$E2E/run"
 OUT="$1"; ROUTE="$2"; VARIANTS="$3"; REPS="$4"
@@ -12,7 +12,7 @@ r=1
 while [ $r -le "$REPS" ]; do
   for v in $VARIANTS; do
     P="$RUN/phase-$v.txt"; rm -f "$P"
-    BENCH_PROBE="$P" "$E2E/stack.sh" start "$v"
+    BENCH_PRELOAD="${PRELOAD:-}" BENCH_PROBE="$P" "$E2E/stack.sh" start "$v"
     wrk -t1 -c1 -d3s "http://127.0.0.1:8780$ROUTE" >/dev/null 2>&1
     rm -f "$P"
     wrk -t1 -c1 -d6s "http://127.0.0.1:8780$ROUTE" >/dev/null 2>&1

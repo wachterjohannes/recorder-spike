@@ -16,6 +16,8 @@ mkdir -p "$OUT"
   k6 version
   echo "pm=static, 8 workers. See stack.sh for the php.ini values."
 } > "$OUT/environment.txt" 2>&1
+# A prod deploy has an authoritative classmap. Without it every class costs about 4 us per request and inflates all deltas.
+( cd "$ROOT/app" && symfony composer dump-autoload --classmap-authoritative -q )
 # build every variant's cache once, outside the measurement
 for v in A B C D E F; do
   RECORDER_VARIANT=$v APP_ENV=prod APP_DEBUG=0 php "$ROOT/app/bin/console" cache:warmup >/dev/null 2>&1 || true

@@ -1,0 +1,1 @@
+{"route":"\/typical","iterations":1500,"configs":{"A":{"median_us":502.3,"delta_us":0,"ci95_us":0},"B":{"median_us":502,"delta_us":-0.4,"ci95_us":0.7},"C":{"median_us":583.3,"delta_us":81,"ci95_us":0.7},"C:nohttp":{"median_us":556.7,"delta_us":55,"ci95_us":0.8},"C:nostart":{"median_us":558.4,"delta_us":56.8,"ci95_us":0.7},"D":{"median_us":646.3,"delta_us":148.4,"ci95_us":1.1}}}

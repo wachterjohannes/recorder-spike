@@ -98,6 +98,49 @@ Nicht getestet: voll gelaufene Platte (nur schreibgeschütztes Verzeichnis), Exp
 Kein dedizierter Rechner. Kein FrankenPHP (braucht `php-zts` aus einem nicht vertrauten Tap, verworfen). Soak als simulierte Worker-Schleife im CLI, nicht echter Worker-Modus. Redis über Docker Desktop (Portweiterleitung bläht die Latenz auf, E2 und F-Werte gelten für dieses Setup). Nur Predis getestet, nicht `ext-redis`.
 Die ersten E-Werte (neue Verbindung je Request, c≥8) sind durch Port-Erschöpfung verzerrt und bleiben als Rohdaten erhalten. Gültig sind E2 und die Läufe unter `redis-persistent-*`.
 
+## Nachtrag 2026-12-14: die Lücke zwischen Mikro-Benchmark und End-to-End
+
+Frage: Der Mikro-Benchmark ließ unter 0,05 ms erwarten, gemessen waren 0,30 ms (C) und 0,41 ms (D). Woher kommt der Rest?
+Skripte unter `bench/gap/`, Rohdaten unter `bench/results/gap-*` und `bench/results/e2e/classmap-20261214-170812/`.
+
+### Ergebnis
+
+Die Lücke hat drei Ursachen. Die größte war ein Fehler im Benchmark-Setup, nicht im Recorder.
+
+1. **Autoloader ohne Classmap (Setup-Fehler).** Die Demo-App lief ohne `composer dump-autoload --classmap-authoritative`. Der Recorder lädt auf `/typical` 23 Dateien mehr als die Basis. Jede kostete etwa 4 µs. Mit Classmap fällt der Aufschlag von C im php-fpm von +222 µs auf +133 µs je Request. Die Basis selbst fällt von 1,50 ms auf 0,89 ms.
+2. **Heiße Schleife unterschätzt.** Der Mikro-Benchmark maß 1,5 µs je Query auf einem wiederverwendeten Statement. Der Pfad des ORM (neues Statement je Query) kostet in der heißen Schleife 1,8 µs. Im echten Request sind es 5,9 µs ± 0,15 (`/nplus1`, gepaart, 400 Requests). Ein Test mit Fremdarbeit zwischen den Queries hebt den Wert von 2,0 auf 2,6 µs (50 µs PHP-Arbeit) bis 13 µs (16 MB Speicher berührt). Die Richtung ist damit belegt. Die genaue Größe im echten Request ist nicht einzeln zugeordnet.
+3. **Feste Kosten je Request, die keine Schleife sieht.** Gepaart in einem Prozess, Klassen schon geladen: `/empty` +16 µs (Listener, Root-Span, Abschluss). Auf `/typical` +81 µs. Davon 26 µs der HttpClient-Dekorator für einen Call, 24 µs die zehn Query-Spans, 15 µs die Statement-Wrapper, 16 µs fest. Die Datei zu schreiben kostet weitere 43 bis 67 µs, nach der Antwort.
+
+Ausgeschlossen: der Garbage Collector (mit `gc_disable()` gleiche Differenz) und Klassen laden nach Preload (bringt nur noch etwa 10 µs).
+
+### Neu gemessen mit korrektem Prod-Setup (`/typical`, c=8, 10 Wiederholungen, gepaart gegen A)
+
+| | CPU ms/Request | Durchsatz | p50 fix 600 req/s | p95 fix 600 req/s |
+|---|---|---|---|---|
+| A absolut, Classmap | 1,20 | 5248 req/s | 1,17 ms | 1,41 ms |
+| B (aus) | 0,000 ± 0,007 | im Rauschen | | |
+| C (aufnehmen, nicht schreiben) | +0,146 ± 0,015 | −9 % | +0,11 ms | +0,12 ms |
+| D (Dateistore) | +0,230 ± 0,006 | −14 % | +0,10 ms | +0,12 ms |
+| D mit Classmap und Preload | +0,225 ± 0,008 | −15 % | nicht gemessen | nicht gemessen |
+
+A/A-Rauschen in diesem Lauf: CPU ±0,005 ms, Durchsatz ±63 req/s.
+
+### Gegen die Schwellen
+
+- **CPU bei minimal unter 0,3 ms:** jetzt erfüllt. D kostet 0,23 ms, C 0,15 ms.
+- **Kosten wenn ausgeschaltet:** jetzt erfüllt. `enabled: false` registriert keine Doctrine-Middleware mehr. B ist von A nicht zu unterscheiden.
+- **Durchsatzverlust unter 2 %:** weiter nicht erfüllt (−14 %). Die Route braucht nur 1,2 ms CPU. 0,23 ms sind davon 19 %. Die Schwelle ist für eine so leichte Route nicht erreichbar. Als absolute Zahl taugt sie besser.
+- **p95 bei fester Rate:** +0,12 ms, außerhalb des Rauschens (±0,02 ms), aber klein.
+
+Die Tabellen weiter oben stammen aus dem Lauf ohne Classmap. Sie bleiben als Rohdaten gültig, die Deltas sind aber um etwa 0,1 bis 0,2 ms zu hoch.
+
+### Was sich noch holen ließe (nicht umgesetzt, Schätzung aus den Einzelmessungen)
+
+- HttpClient-Dekorator: 26 µs je Call durch `AsyncResponse`. Ein schlanker Response-Wrapper wie beim `TraceableHttpClient` wäre billiger.
+- Dateistore: 43 bis 67 µs je Request. Zwei `stat`-Aufrufe und `LOCK_EX` je Schreibvorgang.
+- Query-Pfad: Regex und Zähler je Query (etwa 1,5 µs von 5,9 µs) ließen sich je SQL-Text cachen oder auf den Abschluss verschieben.
+- Auf Linux unbekannt: `random_bytes` je Span ist dort ein Syscall. Gemessen wurde nur macOS.
+
 ## Qualität
 
-PHPUnit: 66 Tests, 760 Assertions, grün (davon 4 gegen Postgres und 4 gegen Redis). PHPStan Level 8 ohne Fehler. php-cs-fixer sauber.
+PHPUnit: 66 Tests, 762 Assertions, grün (davon 4 gegen Postgres und 4 gegen Redis). PHPStan Level 8 ohne Fehler. php-cs-fixer sauber.

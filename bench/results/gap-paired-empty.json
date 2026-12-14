@@ -1,0 +1,1 @@
+{"route":"\/empty","iterations":1500,"configs":{"A":{"median_us":173.5,"delta_us":0,"ci95_us":0},"B":{"median_us":173.7,"delta_us":0.1,"ci95_us":0.1},"C":{"median_us":189.4,"delta_us":16,"ci95_us":0.1},"D":{"median_us":230.8,"delta_us":59.5,"ci95_us":0.5}}}

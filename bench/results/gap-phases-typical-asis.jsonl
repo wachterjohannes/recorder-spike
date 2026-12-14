@@ -1,0 +1,15 @@
+{"variant":"A","rep":1,"requests":3507,"to_request_us":505,"request_to_response_us":960,"response_to_terminate_us":36,"terminate_us":2,"total_us":1503}
+{"variant":"C","rep":1,"requests":3114,"to_request_us":512,"request_to_response_us":1162,"response_to_terminate_us":37,"terminate_us":19,"total_us":1730}
+{"variant":"D","rep":1,"requests":3114,"to_request_us":513,"request_to_response_us":1173,"response_to_terminate_us":36,"terminate_us":99,"total_us":1821}
+{"variant":"A","rep":2,"requests":3544,"to_request_us":506,"request_to_response_us":960,"response_to_terminate_us":35,"terminate_us":2,"total_us":1503}
+{"variant":"C","rep":2,"requests":3122,"to_request_us":511,"request_to_response_us":1160,"response_to_terminate_us":36,"terminate_us":18,"total_us":1725}
+{"variant":"D","rep":2,"requests":3060,"to_request_us":515,"request_to_response_us":1183,"response_to_terminate_us":39,"terminate_us":99,"total_us":1836}
+{"variant":"A","rep":3,"requests":3484,"to_request_us":504,"request_to_response_us":955,"response_to_terminate_us":35,"terminate_us":2,"total_us":1496}
+{"variant":"C","rep":3,"requests":3178,"to_request_us":502,"request_to_response_us":1139,"response_to_terminate_us":35,"terminate_us":17,"total_us":1693}
+{"variant":"D","rep":3,"requests":3114,"to_request_us":513,"request_to_response_us":1165,"response_to_terminate_us":36,"terminate_us":96,"total_us":1810}
+{"variant":"A","rep":4,"requests":3516,"to_request_us":506,"request_to_response_us":961,"response_to_terminate_us":35,"terminate_us":2,"total_us":1504}
+{"variant":"C","rep":4,"requests":3101,"to_request_us":506,"request_to_response_us":1145,"response_to_terminate_us":37,"terminate_us":17,"total_us":1705}
+{"variant":"D","rep":4,"requests":2980,"to_request_us":518,"request_to_response_us":1190,"response_to_terminate_us":40,"terminate_us":104,"total_us":1852}
+{"variant":"A","rep":5,"requests":3513,"to_request_us":501,"request_to_response_us":950,"response_to_terminate_us":34,"terminate_us":2,"total_us":1487}
+{"variant":"C","rep":5,"requests":3048,"to_request_us":513,"request_to_response_us":1167,"response_to_terminate_us":38,"terminate_us":17,"total_us":1735}
+{"variant":"D","rep":5,"requests":3091,"to_request_us":515,"request_to_response_us":1177,"response_to_terminate_us":37,"terminate_us":99,"total_us":1828}
