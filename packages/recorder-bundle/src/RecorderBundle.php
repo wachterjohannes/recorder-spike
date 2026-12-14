@@ -77,10 +77,7 @@ final class RecorderBundle extends AbstractBundle
         if (!$config['enabled']) {
             $services->set('recorder', NullRecorder::class);
             $services->alias(RecorderInterface::class, 'recorder');
-            $services->set('recorder.statement_counter', StatementCounter::class)->tag('kernel.reset', ['method' => 'reset']);
-            $services->set('recorder.doctrine.middleware', RecorderMiddleware::class)
-                ->args([service('recorder'), service('recorder.statement_counter'), $config['db_text_limit'], $config['caller_after_repetitions']])
-                ->tag('doctrine.middleware');
+            // No middleware and no listener: a disabled Recorder must not wrap a single statement.
 
             return;
         }

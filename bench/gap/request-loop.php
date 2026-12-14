@@ -9,7 +9,7 @@ declare(strict_types=1);
 $variant = $argv[1] ?? 'A';
 $n = (int) ($argv[2] ?? 2000);
 $route = $argv[3] ?? '/typical';
-$root = \dirname(__DIR__, 2).'/app';
+$root = dirname(__DIR__, 2).'/app';
 
 $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'prod';
 $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '0';
@@ -31,7 +31,7 @@ $once = static function (App\Kernel $kernel) use ($route): void {
 $median = static function (array $v): float {
     sort($v);
 
-    return $v[intdiv(\count($v), 2)];
+    return $v[intdiv(count($v), 2)];
 };
 
 // warm-up: builds caches, fills OPcache
@@ -81,6 +81,13 @@ echo json_encode([
     'fresh_us_median' => round($median($fresh), 1),
     'reused_us_median' => round($median($reused), 1),
     'boot_us_median' => round($median($boot), 1),
-    'classes_loaded' => \count(get_declared_classes()),
-    'files_included' => \count(get_included_files()),
+    'classes_loaded' => count(get_declared_classes()),
+    'files_included' => count(get_included_files()),
 ]), "\n";
+if (class_exists(Recorder\Acc::class) && [] !== Recorder\Acc::$t) {
+    $per = [];
+    foreach (Recorder\Acc::$t as $k => $v) {
+        $per[$k] = ['calls' => Recorder\Acc::$n[$k], 'total_ms' => round($v / 1e6, 2), 'ns_per_call' => (int) ($v / Recorder\Acc::$n[$k])];
+    }
+    fwrite(\STDERR, json_encode($per, \JSON_PRETTY_PRINT)."\n");
+}

@@ -1,0 +1,32 @@
+{
+    "rounds": 300,
+    "queries_per_round": 200,
+    "new_statement": {
+        "none": {
+            "us_per_query": 3.159,
+            "delta_to_none": 0
+        },
+        "null_recorder": {
+            "us_per_query": 3.823,
+            "delta_to_none": 0.664
+        },
+        "recording": {
+            "us_per_query": 4.959,
+            "delta_to_none": 1.8
+        }
+    },
+    "reused_statement": {
+        "none": {
+            "us_per_query": 1.132,
+            "delta_to_none": 0
+        },
+        "null_recorder": {
+            "us_per_query": 1.504,
+            "delta_to_none": 0.372
+        },
+        "recording": {
+            "us_per_query": 2.479,
+            "delta_to_none": 1.347
+        }
+    }
+}

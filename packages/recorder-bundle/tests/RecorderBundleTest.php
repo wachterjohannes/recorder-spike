@@ -162,7 +162,7 @@ final class RecorderBundleTest extends TestCase
         self::assertSame('GET', $trace['spans'][0]['name']);
     }
 
-    public function testDisabledRecorderIsANullRecorderAndRecordsNothing(): void
+    public function testDisabledRecorderRecordsNothingAndWrapsNothing(): void
     {
         $this->kernel->shutdown();
         $this->kernel = new TestKernel($this->dir, null, false);
@@ -171,9 +171,15 @@ final class RecorderBundleTest extends TestCase
         $this->request('/nplus1');
 
         self::assertCount(0, $this->store()->find(new Criteria()));
-        $locator = $this->kernel->getContainer()->get('test.service_container');
-        self::assertInstanceOf(ContainerInterface::class, $locator);
-        self::assertInstanceOf(\Recorder\NullRecorder::class, $locator->get('recorder'));
+        // Disabled means absent: no statement is wrapped, so the cost is the same as without the bundle.
+        $doctrine = $this->kernel->getContainer()->get('doctrine');
+        self::assertInstanceOf(\Doctrine\Persistence\ConnectionRegistry::class, $doctrine);
+        $connection = $doctrine->getConnection();
+        self::assertInstanceOf(\Doctrine\DBAL\Connection::class, $connection);
+        foreach ($connection->getConfiguration()->getMiddlewares() as $middleware) {
+            self::assertNotInstanceOf(\Recorder\Bundle\Doctrine\RecorderMiddleware::class, $middleware);
+        }
+        self::assertNotInstanceOf(\Recorder\Bundle\HttpClient\RecorderHttpClient::class, $this->kernel->getContainer()->get('test.http_client'));
     }
 
     public function testHttpClientServiceIsDecorated(): void
