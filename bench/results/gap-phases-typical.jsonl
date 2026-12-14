@@ -1,0 +1,12 @@
+{"variant":"A","rep":1,"requests":3243,"to_request_us":529,"request_to_response_us":1019,"response_to_terminate_us":39,"terminate_us":3,"total_us":1590}
+{"variant":"B","rep":1,"requests":3289,"to_request_us":507,"request_to_response_us":1043,"response_to_terminate_us":36,"terminate_us":2,"total_us":1588}
+{"variant":"C","rep":1,"requests":3005,"to_request_us":526,"request_to_response_us":1207,"response_to_terminate_us":40,"terminate_us":20,"total_us":1793}
+{"variant":"D","rep":1,"requests":2964,"to_request_us":528,"request_to_response_us":1210,"response_to_terminate_us":39,"terminate_us":108,"total_us":1885}
+{"variant":"A","rep":2,"requests":3337,"to_request_us":527,"request_to_response_us":1017,"response_to_terminate_us":38,"terminate_us":3,"total_us":1585}
+{"variant":"B","rep":2,"requests":3138,"to_request_us":524,"request_to_response_us":1089,"response_to_terminate_us":38,"terminate_us":3,"total_us":1654}
+{"variant":"C","rep":2,"requests":2835,"to_request_us":552,"request_to_response_us":1281,"response_to_terminate_us":44,"terminate_us":24,"total_us":1901}
+{"variant":"D","rep":2,"requests":2810,"to_request_us":561,"request_to_response_us":1296,"response_to_terminate_us":47,"terminate_us":152,"total_us":2056}
+{"variant":"A","rep":3,"requests":3309,"to_request_us":526,"request_to_response_us":1009,"response_to_terminate_us":40,"terminate_us":3,"total_us":1578}
+{"variant":"B","rep":3,"requests":3256,"to_request_us":509,"request_to_response_us":1045,"response_to_terminate_us":36,"terminate_us":2,"total_us":1592}
+{"variant":"C","rep":3,"requests":3045,"to_request_us":523,"request_to_response_us":1201,"response_to_terminate_us":39,"terminate_us":18,"total_us":1781}
+{"variant":"D","rep":3,"requests":3117,"to_request_us":513,"request_to_response_us":1165,"response_to_terminate_us":37,"terminate_us":95,"total_us":1810}

@@ -1,5 +1,7 @@
 <?php
 
+$_SERVER['BENCH_T0'] = hrtime(true);
+
 use App\Kernel;
 
 // variables_order of this PHP leaves out E, so real environment variables do not reach $_SERVER on their own.

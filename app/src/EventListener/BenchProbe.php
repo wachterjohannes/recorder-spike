@@ -14,6 +14,27 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 final class BenchProbe
 {
+    /** @var array<string, int> */
+    private static array $marks = [];
+
+    #[AsEventListener(event: KernelEvents::REQUEST, priority: 4096)]
+    public function onRequest(): void
+    {
+        self::$marks['request'] = hrtime(true);
+    }
+
+    #[AsEventListener(event: KernelEvents::RESPONSE, priority: -4096)]
+    public function onResponse(): void
+    {
+        self::$marks['response'] = hrtime(true);
+    }
+
+    #[AsEventListener(event: KernelEvents::TERMINATE, priority: 4096)]
+    public function onTerminateStart(): void
+    {
+        self::$marks['terminate'] = hrtime(true);
+    }
+
     #[AsEventListener(event: KernelEvents::TERMINATE, priority: -4096)]
     public function onTerminate(TerminateEvent $event): void
     {
@@ -21,6 +42,12 @@ final class BenchProbe
         if ('-' === $file) {
             return;
         }
-        file_put_contents($file, \sprintf("%s %d %d\n", $event->getRequest()->getPathInfo(), memory_get_peak_usage(), memory_get_peak_usage(true)), \FILE_APPEND);
+        $t0 = $_SERVER['BENCH_T0'] ?? hrtime(true);
+        $us = static fn (string $k): int => (int) ((((self::$marks[$k] ?? $t0) - $t0)) / 1000);
+        file_put_contents($file, \sprintf(
+            "%s %d %d %d %d %d %d\n",
+            $event->getRequest()->getPathInfo(), memory_get_peak_usage(), memory_get_peak_usage(true),
+            $us('request'), $us('response'), $us('terminate'), (int) ((hrtime(true) - $t0) / 1000),
+        ), \FILE_APPEND);
     }
 }
