@@ -1,7 +1,7 @@
 # recorder-spike
 
 Spike for Symfony Recorder: one recording layer for requests, commands and messages that feeds the toolbar in dev
-and an AI agent in prod. Local repo, no remote.
+and an AI agent in prod.
 
 Input documents in `docs/` (text copies of two Claude Docs):
 
