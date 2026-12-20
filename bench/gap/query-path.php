@@ -6,7 +6,7 @@
 // Usage: php -n -c bench/php.ini bench/gap/query-path.php [ROUNDS] [QUERIES_PER_ROUND]
 declare(strict_types=1);
 
-require \dirname(__DIR__, 2).'/vendor/autoload.php';
+require dirname(__DIR__, 2).'/vendor/autoload.php';
 
 use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\DriverManager;
@@ -76,7 +76,7 @@ foreach (['new_statement', 'reused_statement'] as $mode) {
 $median = static function (array $v): float {
     sort($v);
 
-    return $v[intdiv(\count($v), 2)];
+    return $v[intdiv(count($v), 2)];
 };
 $out = ['rounds' => $rounds, 'queries_per_round' => $queries];
 foreach ($samples as $mode => $byConfig) {

@@ -3,13 +3,13 @@
 // Paired comparison of variants inside one process: every iteration runs each config once, in random order,
 // with a fresh Kernel per request (as under php-fpm, but classes stay loaded). Drift hits all configs equally.
 // Prints per config the mean difference to the first config with a 95 % interval, in microseconds.
-// Usage: php -n -c bench/php.ini bench/gap/paired.php ROUTE ITERATIONS CONFIG [CONFIG...]   CONFIG = VARIANT[:ABLATION]
+// Usage: php -n -c bench/php.ini bench/gap/paired.php ROUTE ITERATIONS CONFIG [CONFIG...]   CONFIG = VARIANT
 declare(strict_types=1);
 
 $route = $argv[1];
 $n = (int) $argv[2];
-$configs = \array_slice($argv, 3);
-$root = \dirname(__DIR__, 2).'/app';
+$configs = array_slice($argv, 3);
+$root = dirname(__DIR__, 2).'/app';
 
 $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'prod';
 $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '0';
@@ -24,9 +24,7 @@ if (false !== getenv('STUB_SOCKET')) {
 require $root.'/vendor/autoload.php';
 
 $once = static function (string $config) use ($route): float {
-    [$variant, $ablation] = explode(':', $config.':');
-    $_SERVER['RECORDER_VARIANT'] = $_ENV['RECORDER_VARIANT'] = $variant;
-    $_SERVER['ABL'] = $ablation;
+    $_SERVER['RECORDER_VARIANT'] = $_ENV['RECORDER_VARIANT'] = $config;
     // Garbage of the previous request must not be collected on this one's clock. php-fpm starts every request clean.
     gc_collect_cycles();
     $t = hrtime(true);
@@ -62,11 +60,11 @@ foreach ($configs as $c) {
     }
     sort($d);
     // trimmed: drop the top and bottom 5 %, a timer interrupt in one request must not move the mean
-    $d = \array_slice($d, (int) ($n * 0.05), $n - 2 * (int) ($n * 0.05));
-    $m = array_sum($d) / \count($d);
-    $sd = sqrt(array_sum(array_map(static fn ($x) => ($x - $m) ** 2, $d)) / (\count($d) - 1));
+    $d = array_slice($d, (int) ($n * 0.05), $n - 2 * (int) ($n * 0.05));
+    $m = array_sum($d) / count($d);
+    $sd = sqrt(array_sum(array_map(static fn ($x) => ($x - $m) ** 2, $d)) / (count($d) - 1));
     $abs = $samples[$c];
     sort($abs);
-    $out['configs'][$c] = ['median_us' => round($abs[intdiv($n, 2)], 1), 'delta_us' => round($m, 1), 'ci95_us' => round(1.96 * $sd / sqrt(\count($d)), 1)];
+    $out['configs'][$c] = ['median_us' => round($abs[intdiv($n, 2)], 1), 'delta_us' => round($m, 1), 'ci95_us' => round(1.96 * $sd / sqrt(count($d)), 1)];
 }
 echo json_encode($out), "\n";

@@ -3,7 +3,8 @@
 # Recorder level minimal, Redis store. Sends mixed traffic. The agent then works through bin/recorder --dsn=redis://...
 # Usage: run-demo.sh   (leaves the traces in Redis under the prefix demo:, stack stopped)
 set -eu
-PHP=/opt/homebrew/opt/php@8.4/bin/php
+PHP="${PHP:-/opt/homebrew/opt/php@8.4/bin/php}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-wachterjohannes-recorder-spike-redis-1}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; E2E="$ROOT/bench/e2e"; API=http://127.0.0.1:8474
 PG_DIRECT=postgresql://postgres@127.0.0.1:36260/recorder?serverVersion=17\&charset=utf8
 PG_PROXY="postgresql://postgres@127.0.0.1:36271/recorder?serverVersion=17&charset=utf8"
@@ -13,7 +14,7 @@ i=0; until curl -s "$API/version" >/dev/null 2>&1; do i=$((i+1)); [ $i -gt 40 ] 
 curl -sf -X POST "$API/proxies" -d '{"name":"pg","listen":"127.0.0.1:36271","upstream":"127.0.0.1:36260","enabled":true}' >/dev/null
 curl -sf -X POST "$API/proxies/pg/toxics" -d '{"name":"l","type":"latency","stream":"downstream","attributes":{"latency":1}}' >/dev/null
 cd "$ROOT/app"
-docker exec wachterjohannes-recorder-spike-redis-1 sh -c "redis-cli --scan --pattern 'demo:*' | xargs -r redis-cli del" >/dev/null 2>&1 || true
+docker exec "$REDIS_CONTAINER" sh -c "redis-cli --scan --pattern 'demo:*' | xargs -r redis-cli del" >/dev/null 2>&1 || true
 export DATABASE_URL="postgresql://postgres@127.0.0.1:36260/recorder?serverVersion=17&charset=utf8"
 export APP_ENV=prod
 # DoctrineBundle bakes the url into the compiled container, so the default cache must be rebuilt for this database.

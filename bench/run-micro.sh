@@ -14,7 +14,7 @@ mkdir -p "$OUT"
 
 {
     echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ) (local $(date))"
-    echo "uname: $(uname -a)"
+    echo "uname: $(uname -srm)"
     echo "cpu brand / ncpu / memsize:"
     sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
     echo "git commit: $(git rev-parse HEAD) $(git status --porcelain | grep -q . && echo '(dirty)' || echo '(clean)')"

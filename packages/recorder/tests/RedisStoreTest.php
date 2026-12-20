@@ -16,6 +16,7 @@ final class RedisStoreTest extends TestCase
 {
     private RedisStore $store;
     private string $prefix;
+    private bool $reachable = false;
 
     protected function setUp(): void
     {
@@ -26,6 +27,7 @@ final class RedisStoreTest extends TestCase
         $this->store = $store;
         try {
             $this->store->find(new Criteria());
+            $this->reachable = true;
         } catch (\Throwable $e) {
             self::markTestSkipped('Redis not reachable: '.$e->getMessage());
         }
@@ -33,7 +35,10 @@ final class RedisStoreTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->store->purge();
+        // tearDown also runs after a skip in setUp.
+        if ($this->reachable) {
+            $this->store->purge();
+        }
     }
 
     public function testWriteReadFindAndPurge(): void

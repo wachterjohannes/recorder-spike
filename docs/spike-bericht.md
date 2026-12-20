@@ -1,6 +1,8 @@
 # Spike-Bericht: Symfony Recorder
 
-Stand: 2026-12-13. Alles lokal, nichts gepusht. Rohdaten unter `bench/results/`, Belege unter `evidence/`.
+Stand: 2026-12-13, Nachtrag vom 2026-12-14. Rohdaten unter `bench/results/`, Belege unter `evidence/`.
+
+**Gültige Overhead-Zahlen stehen im [Nachtrag](#nachtrag-2026-12-14-die-lücke-zwischen-mikro-benchmark-und-end-to-end).** Mit korrektem Prod-Setup kostet der Dateistore bei minimal +0,23 ms CPU je Request. Die Overhead-Tabellen im ersten Teil stammen aus einem Lauf ohne Classmap und sind um 0,1 bis 0,2 ms zu hoch.
 
 ## Maschine
 
@@ -19,6 +21,8 @@ Das A/A-Paar (A2 gegen A) zeigt das Rauschen: CPU ±0,02 ms, Durchsatz ±200 req
 | 4 | Agent findet den N+1 aus einer Prod-Aufnahme mit zwei Befehlen | belegt, 3 blinde Läufe (2 im PoC, 1 in der Prod-Demo mit Redis) | `evidence/poc/agent-n1.md`, `evidence/phase3/agent-prod-demo.md` |
 
 ## Overhead bei minimal (`/typical`: 10 Queries + 1 HTTP-Call, A = Bundle nicht geladen)
+
+Überholt: Lauf vom 2026-12-13 ohne Classmap. Die gültigen Zahlen stehen im Nachtrag.
 
 Differenz zu A, gepaart, 10 Wiederholungen, Mittel ± 95 %-Intervall. Variante: B aus, C Sampling 0, D Dateistore, E Redis (neue Verbindung je Request), E2 Redis persistent, F Level full + Datei.
 

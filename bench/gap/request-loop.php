@@ -54,7 +54,7 @@ for ($i = 0; $i < $n; ++$i) {
 }
 
 if (getenv('FRESH_ONLY')) {
-    echo json_encode(['variant' => $variant, 'abl' => getenv('ABL') ?: '', 'route' => $route, 'fresh_us_median' => round($median($fresh), 1)]), "\n";
+    echo json_encode(['variant' => $variant, 'route' => $route, 'fresh_us_median' => round($median($fresh), 1)]), "\n";
     exit(0);
 }
 $k = new App\Kernel('prod', false);

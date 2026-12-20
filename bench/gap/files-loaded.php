@@ -3,7 +3,7 @@
 // Files a single request includes, per variant. Usage: php -n -c bench/php.ini bench/gap/files-loaded.php VARIANT ROUTE
 declare(strict_types=1);
 
-$root = \dirname(__DIR__, 2).'/app';
+$root = dirname(__DIR__, 2).'/app';
 $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'prod';
 $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '0';
 $_SERVER['RECORDER_VARIANT'] = $_ENV['RECORDER_VARIANT'] = $argv[1];

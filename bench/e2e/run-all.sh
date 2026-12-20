@@ -7,10 +7,10 @@ OUT="$ROOT/bench/results/e2e/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
 {
   date
-  uname -a
+  uname -srm
   sysctl -n machdep.cpu.brand_string
   sysctl -n hw.ncpu hw.memsize
-  /opt/homebrew/opt/php@8.4/bin/php -v | head -1
+  "${PHP:-/opt/homebrew/opt/php@8.4/bin/php}" -v | head -1
   nginx -v 2>&1
   wrk --version 2>&1 | head -1
   k6 version

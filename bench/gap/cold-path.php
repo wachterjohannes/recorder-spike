@@ -7,7 +7,7 @@
 // Usage: php -n -c bench/php.ini bench/gap/cold-path.php [ROUNDS] [QUERIES_PER_ROUND]
 declare(strict_types=1);
 
-require \dirname(__DIR__, 2).'/vendor/autoload.php';
+require dirname(__DIR__, 2).'/vendor/autoload.php';
 
 use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\DriverManager;
@@ -45,17 +45,17 @@ $work = static function (int $seed): int {
     for ($i = 0; $i < 120; ++$i) {
         $o = new stdClass();
         $o->id = $i + $seed;
-        $o->body = str_repeat(\chr(65 + $i % 26), 48);
+        $o->body = str_repeat(chr(65 + $i % 26), 48);
         $rows['k'.($i * 7919 % 1000)] = $o;
     }
     ksort($rows);
 
-    return \strlen(serialize($rows)) + \count(array_filter($rows, static fn ($o) => $o->id % 3));
+    return strlen(serialize($rows)) + count(array_filter($rows, static fn ($o) => $o->id % 3));
 };
 $touch = static function (int $mb) use ($big): int {
     $sum = 0;
     for ($p = 0, $end = $mb * 1024 * 1024; $p < $end; $p += 64) {
-        $sum += \ord($big[$p]);
+        $sum += ord($big[$p]);
     }
 
     return $sum;
@@ -71,7 +71,7 @@ $polluters = [
 $median = static function (array $v): float {
     sort($v);
 
-    return $v[intdiv(\count($v), 2)];
+    return $v[intdiv(count($v), 2)];
 };
 $out = [];
 foreach ($polluters as $label => $pollute) {
