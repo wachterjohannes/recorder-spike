@@ -1,27 +1,27 @@
-# Export nach Grafana über OTLP und Messenger
+# Export to Grafana through OTLP and Messenger
 
-Aufbau: wie die Prod-Demo aus Phase 3 (nginx, php-fpm, APP_ENV=prod, Level minimal, Store Redis, Postgres hinter Toxiproxy mit 1 ms Latenz).
-Dazu: Exporter `otlp://127.0.0.1:36262` (Tempo 2.6.1), Messenger mit Doctrine-Transport, Routing von `ExportTraceMessage` auf diesen Transport.
-Skript: `bench/demo/run-grafana.sh`. Lauf vom 30.12.2026.
+Setup: the prod demo of phase 3 (nginx, php-fpm, APP_ENV=prod, level minimal, Redis store, Postgres behind Toxiproxy with 1 ms latency).
+Added: the exporter `otlp://127.0.0.1:36262` (Tempo 2.6.1), Messenger with the Doctrine transport, routing of `ExportTraceMessage` to that transport.
+Script: `bench/demo/run-grafana.sh`. Run of 2026-12-30.
 
-Ablauf und Ergebnis:
+Steps and result:
 
-- 191 Requests gemischt, dazu ein Request von `stack.sh`, der auf den Start wartet.
-- Nach den Requests lagen 192 Nachrichten in `messenger_messages`. Im Request wurde also nichts exportiert.
-- Der Worker (`messenger:consume recorder_export`) hat alle 192 verarbeitet. Danach war die Queue leer.
-- Tempo liefert die Traces über die Suche. Aus dem ersten Lauf geprüft: 191 Traces, davon 120 `GET typical`, 41 `GET empty`, 24 `GET nplus1`, 6 `GET fail`. Im ersten Lauf blieb eine Nachricht liegen, weil das Skript die Queue falsch gezählt hat. Das ist behoben.
+- 191 mixed requests, plus one request from `stack.sh`, which waits for the start.
+- After the requests 192 messages were in `messenger_messages`. So nothing was exported inside a request.
+- The worker (`messenger:consume recorder_export`) handled all 192. The queue was empty afterwards.
+- Tempo returns the traces through its search. Checked in the first run: 191 traces, of which 120 `GET typical`, 41 `GET empty`, 24 `GET nplus1`, 6 `GET fail`. In the first run one message was left over, because the script counted the queue wrongly. That is fixed.
 
-Bilder:
+Images:
 
-- `grafana-dashboard.png`: das Dashboard `bench/grafana/dashboards/recorder.json`. Fünf Felder, alle aus TraceQL: Requests je Route, p95 je Route, N+1-Kandidaten, langsame Requests, Fehler.
-- `grafana-trace-nplus1.png`: ein `GET nplus1` als Wasserfall. 202 Spans, 476 ms. Die 200 `SELECT` laufen nacheinander.
+- `grafana-dashboard.png`: the dashboard `bench/grafana/dashboards/recorder.json`. Five panels, all from TraceQL: requests by route, p95 by route, N+1 candidates, slow requests, failures.
+- `grafana-trace-nplus1.png`: one `GET nplus1` as a waterfall. 202 spans, 476 ms. The 200 `SELECT` run one after the other.
 
-Grenzen:
+Limits:
 
-- Das p95-Feld zeigt für `GET nplus1` 1,07 s. Die Requests dauern 410 bis 510 ms. Tempo schätzt Quantile aus Zweierpotenz-Klassen.
-- Nicht gemessen: was das Versenden der Nachricht je Request kostet. Der Request schreibt jetzt zweimal: in den Store und in die Queue.
-- Nicht gelaufen: der Export direkt in `kernel.terminate` gegen Tempo. Dieser Weg ist nur durch Tests gedeckt (`ExportTest`, `OtlpExporterTest`).
-- Bei minimal sieht Grafana, was aufgenommen wurde: SQL-Text mit Platzhaltern, keine Parameter, bei ausgehenden Aufrufen nur Methode und Host.
-- Snapshots (Profiler-Collectors) werden nicht exportiert.
-- Schlägt ein Exporter im Worker fehl, wiederholt Messenger die Nachricht. Exporter, die schon Erfolg hatten, bekommen den Trace dann ein zweites Mal.
-- Die Demo-App hat jetzt `symfony/messenger` installiert. Die Overhead-Zahlen vom 14.12. sind ohne Messenger gemessen.
+- The p95 panel shows 1.07 s for `GET nplus1`. The requests take 410 to 510 ms. Tempo estimates quantiles from power-of-two buckets.
+- Not measured: what dispatching the message costs per request. The request now writes twice: to the store and to the queue.
+- Not run: the export directly in `kernel.terminate` against Tempo. That path is only covered by tests (`ExportTest`, `OtlpExporterTest`).
+- At minimal Grafana sees what was recorded: SQL text with placeholders, no parameters, for outgoing calls only method and host.
+- Snapshots (profiler collectors) are not exported.
+- If an exporter fails in the worker, Messenger retries the message. Exporters that already succeeded get the trace a second time.
+- The demo app now has `symfony/messenger` installed. The overhead numbers of 2026-12-14 were measured without Messenger.
