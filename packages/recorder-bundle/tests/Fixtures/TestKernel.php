@@ -17,7 +17,10 @@ final class TestKernel extends Kernel
 {
     use MicroKernelTrait;
 
-    public function __construct(private readonly string $varDir, private readonly ?string $dsn = null, private readonly bool $enabled = true, private readonly bool $profiler = false, private readonly bool $withRecorder = true, string $environment = 'test')
+    /**
+     * @param list<string> $exporters
+     */
+    public function __construct(private readonly string $varDir, private readonly ?string $dsn = null, private readonly bool $enabled = true, private readonly bool $profiler = false, private readonly bool $withRecorder = true, string $environment = 'test', private readonly array $exporters = [])
     {
         parent::__construct($environment, $profiler);
     }
@@ -42,7 +45,7 @@ final class TestKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return $this->varDir.'/cache/'.md5(var_export([$this->dsn, $this->enabled, $this->profiler, $this->withRecorder], true));
+        return $this->varDir.'/cache/'.md5(var_export([$this->dsn, $this->enabled, $this->profiler, $this->withRecorder, $this->exporters], true));
     }
 
     public function getLogDir(): string
@@ -55,7 +58,7 @@ final class TestKernel extends Kernel
         $container->loadFromExtension('framework', ['secret' => 'test', 'test' => true, 'http_method_override' => false, 'handle_all_throwables' => true, 'php_errors' => ['log' => false], 'http_client' => []]);
         $container->loadFromExtension('doctrine', ['dbal' => ['url' => 'sqlite:///:memory:']]);
         if ($this->withRecorder) {
-            $container->loadFromExtension('recorder', ['enabled' => $this->enabled, 'dsn' => $this->dsn ?? 'file://'.$this->varDir.'/recorder', 'level' => $this->profiler ? 'full' : 'minimal']);
+            $container->loadFromExtension('recorder', ['enabled' => $this->enabled, 'dsn' => $this->dsn ?? 'file://'.$this->varDir.'/recorder', 'level' => $this->profiler ? 'full' : 'minimal', 'exporters' => $this->exporters]);
         }
         if ($this->profiler) {
             $container->loadFromExtension('framework', ['profiler' => ['enabled' => true, 'collect' => true]]);

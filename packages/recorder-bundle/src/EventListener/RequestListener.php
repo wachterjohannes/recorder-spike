@@ -6,12 +6,14 @@ namespace Recorder\Bundle\EventListener;
 
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Recorder\Bundle\Export\ExportDispatcher;
 use Recorder\Level;
 use Recorder\RecorderInterface;
 use Recorder\Sampler;
 use Recorder\SpanInterface;
 use Recorder\Store\Gate;
 use Recorder\Store\StoreInterface;
+use Recorder\Trace;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -42,6 +44,7 @@ final class RequestListener
         private readonly LoggerInterface $logger = new NullLogger(),
         private readonly Sampler $sampler = new Sampler(),
         private readonly array $ignorePaths = [],
+        private readonly ?ExportDispatcher $exports = null,
     ) {
     }
 
@@ -149,7 +152,7 @@ final class RequestListener
             $this->rootSpan?->end();
             $trace = $this->recorder->finish();
             if (null !== $trace && $this->sampler->keep($trace)) {
-                ($this->store)()->write($trace);
+                $this->persist($trace, 'Recorder failed to write a trace: ');
             }
         } catch (\Throwable $e) {
             $this->recorder->finish();
@@ -183,10 +186,30 @@ final class RequestListener
             $this->rootSpan?->end();
             $trace = $this->recorder->finish();
             if (null !== $trace && $this->sampler->keep($trace)) {
-                ($this->store)()->write($trace);
+                $this->persist($trace, 'Recorder failed to write a trace at shutdown: ');
             }
         } catch (\Throwable $e) {
             $this->logFailure('Recorder failed to write a trace at shutdown: '.$e->getMessage());
+        }
+    }
+
+    /**
+     * The store first, then the exporters. A failing store does not stop the export, and the other way round.
+     */
+    private function persist(Trace $trace, string $storeFailure): void
+    {
+        try {
+            ($this->store)()->write($trace);
+        } catch (\Throwable $e) {
+            $this->logFailure($storeFailure.$e->getMessage());
+        }
+        if (null === $this->exports) {
+            return;
+        }
+        try {
+            $this->exports->dispatch($trace);
+        } catch (\Throwable $e) {
+            $this->logFailure('Recorder failed to export a trace: '.$e->getMessage());
         }
     }
 
