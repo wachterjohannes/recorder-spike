@@ -1,0 +1,18 @@
+Re-measurement after Console, Messenger, Cache, Mailer, Twig and Security were added. Commit cba49fc.
+Command: bench/e2e/run-instrumented.sh. Stopped by hand during the second pass.
+Same machine and php.ini as the earlier runs, authoritative classmap, demo app on SQLite, messages to an in-memory transport.
+Started 2026-12-30 23:03 with load averages 5.27 7.24 7.29, stopped 23:24 with 10.44 10.88 10.19. The machine was busy.
+
+What is valid
+Pass "typical", 10 repetitions, between the variants DN, D, DX, E2 and F. Their containers were compiled for this run.
+Paired differences, CPU ms per request, 95 % CI, computed from results.jsonl:
+  D  - DN  +0.010 +- 0.020   the six newer instrumentations on a route that uses none of them
+  DX - D   +0.113 +- 0.016   dispatching the export message, into an in-memory transport
+  E2 - D   +0.274 +- 0.015   Redis store against the filesystem store (worker time +1.234 +- 0.054 ms)
+
+What is not valid
+Every difference to A in summary.md. The containers of A, B and C were stale: stack.sh calls cache:warmup, and that
+does not rebuild an existing prod cache. They ran the application as it was on 2026-12-14, without SecurityBundle and
+Mailer, against D with both. run-instrumented.sh now removes the caches first.
+Pass "checkout": stopped after 3 repetitions, and A, C and A2 answered 404 for the same reason.
+Not run: pass "fixed-typical".
