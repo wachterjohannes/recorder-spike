@@ -68,6 +68,13 @@ final class OtlpExporter implements ExporterInterface
                 if (isset($span['statusMessage'])) {
                     $status['message'] = (string) $span['statusMessage'];
                 }
+                $attributes = $span['attributes'];
+                // A worker trace points back at the span that dispatched its message. OTLP has a field for that.
+                $links = [];
+                if (isset($attributes['recorder.link.trace_id'], $attributes['recorder.link.span_id'])) {
+                    $links[] = ['traceId' => (string) $attributes['recorder.link.trace_id'], 'spanId' => (string) $attributes['recorder.link.span_id']];
+                    unset($attributes['recorder.link.trace_id'], $attributes['recorder.link.span_id']);
+                }
                 $spans[] = [
                     'traceId' => $trace['traceId'],
                     'spanId' => $span['spanId'],
@@ -77,9 +84,9 @@ final class OtlpExporter implements ExporterInterface
                     // 64 bit integers are strings in the JSON encoding of protobuf.
                     'startTimeUnixNano' => (string) $span['start'],
                     'endTimeUnixNano' => (string) ($span['start'] + $span['duration']),
-                    'attributes' => self::attributes($span['attributes']),
+                    'attributes' => self::attributes($attributes),
                     'status' => $status,
-                ];
+                ] + ([] === $links ? [] : ['links' => $links]);
             }
             $resourceSpans[] = [
                 'resource' => ['attributes' => self::attributes($trace['resource'] ?? [])],

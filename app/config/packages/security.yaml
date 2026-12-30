@@ -1,0 +1,19 @@
+# Only /admin has a firewall, so the benchmark routes stay as they were.
+# The demo users have the password "demo". The hash is bcrypt, so the authentication span shows what hashing costs.
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\InMemoryUser: auto
+    providers:
+        demo:
+            memory:
+                users:
+                    admin: { password: '$2y$10$HQMOGyYV7q/o3LL5YN9INOee526JGqLUI6Wr2XapvFCBZew9rSiwK', roles: [ROLE_ADMIN] }
+                    editor: { password: '$2y$10$HQMOGyYV7q/o3LL5YN9INOee526JGqLUI6Wr2XapvFCBZew9rSiwK', roles: [ROLE_USER] }
+    firewalls:
+        admin:
+            pattern: ^/admin
+            stateless: true
+            http_basic: true
+            provider: demo
+    access_control:
+        - { path: ^/admin, roles: ROLE_ADMIN }

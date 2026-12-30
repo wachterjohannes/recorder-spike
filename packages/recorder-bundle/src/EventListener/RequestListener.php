@@ -21,6 +21,8 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
 
 /**
  * One root span per main request. The trace is written once, on kernel.terminate.
@@ -115,6 +117,10 @@ final class RequestListener
             $exception = $event->getThrowable();
             // 404, 403 and other client errors are answers, not failures of the application.
             if ($exception instanceof HttpExceptionInterface && $exception->getStatusCode() < 500) {
+                return;
+            }
+            // The same for Security: these two become a 403 or a 401.
+            if ($exception instanceof AccessDeniedException || $exception instanceof AuthenticationException) {
                 return;
             }
             $this->rootSpan?->recordException($exception, withMessage: Level::Full === $this->recorder->level());

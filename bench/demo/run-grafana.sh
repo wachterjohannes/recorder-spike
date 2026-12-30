@@ -1,6 +1,8 @@
 #!/bin/sh
 # Exporter demo: the prod setup of run-demo.sh, plus an OTLP exporter that sends every trace to Tempo.
 # The export does not run in the request: Recorder dispatches a message, a Messenger worker exports.
+# Next to the requests it runs console commands and a worker for the application's own messages,
+# so Console, Messenger, Mailer, Cache, Twig and Security all show up.
 # Needs the devbox environment (postgres, redis, tempo, tempo-grafana). Leaves the traces in Tempo, stack stopped.
 # Usage: run-grafana.sh   then open the dashboard it prints
 set -eu
@@ -27,17 +29,37 @@ export DATABASE_URL="$PG_PROXY"
 export RECORDER_REDIS_DSN="redis://127.0.0.1:36261?ttl=3600&prefix=demo:&persistent=1"
 export RECORDER_OTLP_DSN="otlp://127.0.0.1:$TEMPO_PORT"
 export RECORDER_EXPORT_TRANSPORT="doctrine://default?queue_name=recorder_export"
+export MESSENGER_TRANSPORT_DSN="doctrine://default?queue_name=async"
+# "dbal:" commands are on the ignore list of the demo app, so counting does not add a trace.
+queued() { RECORDER_VARIANT=E2 $PHP bin/console dbal:run-sql "SELECT COUNT(*) FROM messenger_messages WHERE queue_name = '$1'" 2>/dev/null | grep -Eo '[0-9]+' | tail -1 || true; }
 rm -rf "$ROOT/app/var/cache/prodE2"
 "$E2E/stack.sh" start E2
 php -n -r '
 $u = "http://127.0.0.1:8780";
-foreach (array_merge(array_fill(0, 120, "/typical"), array_fill(0, 40, "/empty"), array_fill(0, 25, "/nplus1"), array_fill(0, 6, "/fail")) as $p) { $ids[] = $p; }
+$ids = array_merge(array_fill(0, 120, "/typical"), array_fill(0, 40, "/empty"), array_fill(0, 25, "/nplus1"), array_fill(0, 6, "/fail"));
+// Cache, Twig and a message for the worker. Article 999 does not exist: its message fails in the worker.
+for ($i = 1; $i <= 30; ++$i) { $ids[] = "/checkout/".$i; }
+$ids[] = "/checkout/999"; $ids[] = "/checkout/999";
+// Security: right password, wrong password, right password without the role, no credentials. The demo users are in config/packages/security.yaml.
+foreach (["admin:demo" => 6, "admin:wrong" => 3, "editor:demo" => 2, "" => 2] as $login => $n) { for ($i = 0; $i < $n; ++$i) { $ids[] = ["/admin/orders", $login]; } }
 shuffle($ids);
-foreach ($ids as $p) { @file_get_contents($u.$p); }
+foreach ($ids as $p) {
+    [$path, $login] = is_array($p) ? $p : [$p, ""];
+    $header = "" === $login ? "" : "Authorization: Basic ".base64_encode($login)."\r\n";
+    @file_get_contents($u.$path, false, stream_context_create(["http" => ["header" => $header, "ignore_errors" => true]]));
+}
 echo count($ids), " requests sent\n";'
-QUEUED="$(RECORDER_VARIANT=E2 $PHP bin/console dbal:run-sql "SELECT COUNT(*) FROM messenger_messages WHERE queue_name = 'recorder_export'" 2>/dev/null | grep -Eo '[0-9]+' | tail -1 || true)"
-echo "${QUEUED:-?} export messages waiting, none exported inside a request"
-RECORDER_VARIANT=E2 $PHP bin/console messenger:consume recorder_export --limit="${QUEUED:-191}" --time-limit=60 -q & WORKER=$!
-wait $WORKER || true; WORKER=""
-echo "worker done"
+for i in 1 2 3; do RECORDER_VARIANT=E2 $PHP bin/console app:report -q; done
+RECORDER_VARIANT=E2 $PHP bin/console app:report broken -q 2>/dev/null || true
+echo "4 commands run, 1 of them fails"
+echo "$(queued recorder_export) export messages and $(queued async) application messages waiting, none handled inside a request"
+# The worker handles the application's messages. Each one is a trace of its own and adds an export message, so drain until both queues are empty.
+ROUNDS=0
+while :; do
+    LEFT=$(( $(queued recorder_export) + $(queued async) ))
+    [ "$LEFT" -gt 0 ] && [ "$ROUNDS" -lt 10 ] || break
+    RECORDER_VARIANT=E2 $PHP bin/console messenger:consume async recorder_export --limit="$LEFT" --time-limit=60 -q & WORKER=$!
+    wait $WORKER || true; WORKER=""; ROUNDS=$((ROUNDS+1))
+done
+echo "worker done after $ROUNDS rounds, $(( $(queued recorder_export) + $(queued async) )) messages left"
 echo "Dashboard: http://127.0.0.1:$GRAFANA_PORT/d/recorder/recorder"

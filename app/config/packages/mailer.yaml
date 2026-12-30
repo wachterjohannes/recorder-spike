@@ -1,0 +1,4 @@
+# No mail leaves the demo. The null transport still runs through the Mailer, so the span is real.
+framework:
+    mailer:
+        dsn: 'null://null'

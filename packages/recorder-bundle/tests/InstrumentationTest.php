@@ -222,6 +222,8 @@ final class InstrumentationTest extends TestCase
 
         self::assertSame(403, $trace['spans'][0]['attributes']['http.response.status_code']);
         self::assertTrue($trace['spans'][0]['attributes']['recorder.security.access_denied']);
+        // A 403 is an answer, not a failure of the application.
+        self::assertSame('ok', $trace['status']);
     }
 
     public function testARequestWithoutCredentialsHasNoAuthenticationSpan(): void

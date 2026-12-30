@@ -14,6 +14,8 @@ return static function (ContainerConfigurator $container, \Symfony\Component\Dep
         'dsn' => '%env(resolve:RECORDER_DSN)%',
         'level' => 'dev' === $env ? 'full' : 'minimal',
         'service_name' => 'recorder-demo',
+        // The defaults plus the schema tools and the seed: they are setup, not application work.
+        'ignore_commands' => ['#^(messenger:consume|recorder:|cache:|doctrine:|dbal:|app:seed$|list$|help$|_complete$|completion$)#'],
     ];
     if ('dev' === $env) {
         $config['dsn'] = 'file://%kernel.project_dir%/var/recorder-dev';

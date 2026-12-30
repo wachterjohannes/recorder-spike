@@ -1,0 +1,9 @@
+framework:
+    messenger:
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                # One quick retry, so a failing message shows up as two traces and the demo does not wait.
+                retry_strategy: { max_retries: 1, delay: 200 }
+        routing:
+            App\Message\OrderPlaced: async

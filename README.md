@@ -61,12 +61,24 @@ traces and the dashboard found the N+1 requests with a TraceQL filter. See `evid
 
 Not measured: what the dispatch costs per request, and the export on `kernel.terminate` against a real backend.
 
+### More than requests
+
+Also added after the four criteria: Console, Messenger, Cache, Mailer, Twig and Security record by themselves, each
+only when its component is installed. A command and a consumed message are traces of their own. The trace of a worker
+links back to the span that dispatched its message. At `minimal` no cache key, mail address, subject, command argument
+or user name is recorded.
+
+In the demo run 236 requests, 4 commands and 32 messages produced 275 traces. Thirteen TraceQL counts against Tempo
+match what the script sent, see `evidence/phase4/instrumentations.md`.
+
+Not measured: what these six cost. The overhead numbers above come from a route that uses none of them.
+
 ## Layout
 
 | Path | Content |
 | --- | --- |
 | `packages/recorder` | The core, without Symfony: recorder, spans, traces, sampler, stores (filesystem, Redis), OTLP exporter, findings, CLI |
-| `packages/recorder-bundle` | The wiring: kernel listener, Doctrine middleware, HttpClient decorator, profiler bridge, export through Messenger, commands |
+| `packages/recorder-bundle` | The wiring: kernel and console listeners, Doctrine and Messenger middleware, decorators for HttpClient, cache pools, mailer transport and authenticator manager, a Twig extension, profiler bridge, export through Messenger, commands |
 | `app` | Demo app with the routes `/empty`, `/typical`, `/nplus1`, `/heavy`, `/fail` and `/articles` |
 | `bench` | Benchmark scripts: micro (PHPBench), end to end (wrk, k6), soak, fault simulation, gap analysis. Tempo and Grafana setup in `bench/grafana` |
 | `evidence` | Evidence for the success criteria |
@@ -120,7 +132,7 @@ bench/e2e/run-all.sh    # nginx + php-fpm under load, results in bench/results/e
 Exporter demo, with Tempo and Grafana running:
 
 ```sh
-bench/demo/run-grafana.sh    # prod stack, 191 requests, a Messenger worker exports to Tempo
+bench/demo/run-grafana.sh    # prod stack, 236 requests, 4 commands, a Messenger worker handles and exports
 ```
 
 Then open `http://127.0.0.1:36263/d/recorder/recorder`.
@@ -131,6 +143,7 @@ Enable the exporter in an application:
 recorder:
     exporters: ['otlp://127.0.0.1:4318']
     message_bus: ~    # the default bus if Messenger is installed, false exports inside the request
+    instrument: { console: true, messenger: true, cache: true, mailer: true, twig: true, security: true }
 
 framework:
     messenger:
@@ -140,7 +153,8 @@ framework:
 
 ## What is left out
 
-A Sentry exporter, Messenger and Console instrumentation, trace propagation across processes, redaction beyond
+A Sentry exporter, trace propagation across processes, profiler panels that read the spans of the six newer
+instrumentations, redaction beyond
 "do not record at `minimal`", and any new UI. The report lists further known limits of the spike.
 
 ## License

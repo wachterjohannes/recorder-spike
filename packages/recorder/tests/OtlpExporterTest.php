@@ -66,6 +66,18 @@ final class OtlpExporterTest extends TestCase
         self::assertSame(['code' => 2, 'message' => 'timeout'], $failed['status']);
     }
 
+    public function testTheLinkOfAWorkerTraceBecomesAnOtlpSpanLink(): void
+    {
+        $trace = $this->trace();
+        $trace['spans'][0]['attributes'] += ['recorder.link.trace_id' => '0af7651916cd43dd8448eb211c80319c', 'recorder.link.span_id' => 'b7ad6b7169203331'];
+
+        $spans = (new OtlpExporter(new MockHttpClient(), self::ENDPOINT))->payload([$trace])['resourceSpans'][0]['scopeSpans'][0]['spans'];
+
+        self::assertSame([['traceId' => '0af7651916cd43dd8448eb211c80319c', 'spanId' => 'b7ad6b7169203331']], $spans[0]['links']);
+        self::assertNotContains('recorder.link.trace_id', array_column($spans[0]['attributes'], 'key'));
+        self::assertArrayNotHasKey('links', $spans[1]);
+    }
+
     public function testFailureTripsTheBreakerForAllProcesses(): void
     {
         $calls = 0;
