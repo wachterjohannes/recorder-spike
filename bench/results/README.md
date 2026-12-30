@@ -8,6 +8,7 @@ Raw results of every run, as the scripts wrote them. Host name and local paths a
 | `e2e/20261213-154730/` | First end-to-end run, all variants | Superseded. The demo app ran without an authoritative classmap, so all deltas are 0.1 to 0.2 ms too high. Variant E at 8 connections and more is also distorted by port exhaustion |
 | `e2e/redis-persistent-20261213-173942/` | Redis store with a persistent connection (variant E2) | Same setup as the first run, without classmap. Deltas too high |
 | `e2e/classmap-20261214-170812/` | Variants A, B, C, D with authoritative classmap, and D with preload | Valid. These are the numbers to quote |
+| `e2e/classmap-redis-20261230-214244/` | Redis store with a persistent connection (E2) with authoritative classmap, next to A and D | Valid for CPU per request, with more noise than the run above. Wall time and throughput of E2 include the slow network path into Docker Desktop |
 | `soak/20261213-172036/` | 100,000 requests in a simulated worker loop, variants A, D, E | Valid. Simulated in the CLI, not a real worker mode |
 | `faults/persistent-r1` to `r3` | Redis behind Toxiproxy: latency, timeout, reset, Redis down | Valid |
 | `faults/client-abort.json` | 300 clients close the connection mid-request | Valid |
