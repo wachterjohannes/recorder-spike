@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Recorder\Tests;
+namespace Recorder\Bridge\Otlp\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Recorder\Bridge\Otlp\OtlpExporter;
+use Recorder\Bridge\Otlp\OtlpExporterFactory;
 use Recorder\Export\ExporterFactory;
-use Recorder\Export\OtlpExporter;
 use Recorder\Recorder;
 use Recorder\SpanKind;
 use Recorder\Store\Gate;
@@ -104,7 +105,7 @@ final class OtlpExporterTest extends TestCase
             return new MockResponse('{}');
         });
         foreach (['otlp://127.0.0.1:4318', 'otlps://tempo.example/otlp/v1/traces?timeout=1'] as $dsn) {
-            ExporterFactory::fromDsn($dsn, $client)->export([$this->trace()]);
+            (new ExporterFactory([new OtlpExporterFactory($client)]))->createExporter($dsn)->export([$this->trace()]);
         }
 
         self::assertSame(['http://127.0.0.1:4318/v1/traces', 'https://tempo.example/otlp/v1/traces'], $urls);
@@ -113,7 +114,7 @@ final class OtlpExporterTest extends TestCase
         }
 
         $this->expectException(\InvalidArgumentException::class);
-        ExporterFactory::fromDsn('sentry://secret@host/1', $client);
+        (new ExporterFactory([new OtlpExporterFactory($client)]))->createExporter('sentry://secret@host/1');
     }
 
     /**

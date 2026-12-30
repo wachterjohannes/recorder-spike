@@ -1,0 +1,13 @@
+{
+    "name": "recorder/redis-store",
+    "description": "Redis store for Recorder (spike).",
+    "type": "recorder-bridge",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4.1",
+        "predis/predis": "^3.8",
+        "recorder/recorder": "@dev"
+    },
+    "autoload": { "psr-4": { "Recorder\\Bridge\\Redis\\": "src/" } },
+    "autoload-dev": { "psr-4": { "Recorder\\Bridge\\Redis\\Tests\\": "tests/" } }
+}

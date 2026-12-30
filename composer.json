@@ -11,12 +11,22 @@
         {
             "type": "path",
             "url": "packages/recorder-bundle"
+        },
+        {
+            "type": "path",
+            "url": "packages/redis-store"
+        },
+        {
+            "type": "path",
+            "url": "packages/otlp-exporter"
         }
     ],
     "require": {
         "php": ">=8.4.1",
+        "recorder/otlp-exporter": "@dev",
         "recorder/recorder": "@dev",
-        "recorder/recorder-bundle": "@dev"
+        "recorder/recorder-bundle": "@dev",
+        "recorder/redis-store": "@dev"
     },
     "require-dev": {
         "doctrine/dbal": "^4.3",
@@ -26,7 +36,6 @@
         "phpbench/phpbench": "^1.4",
         "phpstan/phpstan": "^2.1",
         "phpunit/phpunit": "^12.0",
-        "predis/predis": "^3.8",
         "symfony/cache": "^8.2",
         "symfony/filesystem": "^8.2",
         "symfony/http-client": "^8.2",
@@ -54,7 +63,9 @@
     "autoload-dev": {
         "psr-4": {
             "Recorder\\Tests\\": "packages/recorder/tests/",
-            "Recorder\\Bundle\\Tests\\": "packages/recorder-bundle/tests/"
+            "Recorder\\Bundle\\Tests\\": "packages/recorder-bundle/tests/",
+            "Recorder\\Bridge\\Redis\\Tests\\": "packages/redis-store/tests/",
+            "Recorder\\Bridge\\Otlp\\Tests\\": "packages/otlp-exporter/tests/"
         }
     }
 }

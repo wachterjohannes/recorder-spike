@@ -295,6 +295,10 @@ Custom backends plug in through one factory per DSN scheme, the same way transpo
 - Exporters can leave the request, see below.
 - Retention belongs to the store: a TTL in Redis, a maximum count or age on the filesystem.
 
+### Packages per backend
+
+The spike ships the Redis store and the OTLP exporter as packages of their own, `recorder/redis-store` and `recorder/otlp-exporter`. The core keeps the filesystem store, so the default works without anything else. Each package brings a factory that says which DSN scheme it supports, the same way `TransportFactoryInterface` works in Messenger and Mailer. A Sentry exporter can then be added without a change to the core.
+
 ### Exporting through Messenger
 
 An exporter talks to a remote backend. Doing that on `kernel.terminate` keeps the worker busy after the response is sent. In the spike the Redis store showed the effect: +0.48 ms CPU, but +1.56 ms of worker time per request, most of it waiting on the network.

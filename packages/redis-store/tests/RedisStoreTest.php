@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Recorder\Tests;
+namespace Recorder\Bridge\Redis\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Recorder\Bridge\Redis\RedisStore;
+use Recorder\Bridge\Redis\RedisStoreFactory;
 use Recorder\Recorder;
 use Recorder\Store\Criteria;
 use Recorder\Store\Gate;
-use Recorder\Store\RedisStore;
-use Recorder\Store\StoreFactory;
 use Recorder\Trace;
 
 final class RedisStoreTest extends TestCase
@@ -22,7 +22,7 @@ final class RedisStoreTest extends TestCase
     {
         $dsn = getenv('RECORDER_TEST_REDIS') ?: 'redis://127.0.0.1:36261';
         $this->prefix = 'rectest'.bin2hex(random_bytes(3)).':';
-        $store = StoreFactory::fromDsn($dsn.(str_contains($dsn, '?') ? '&' : '?').'prefix='.$this->prefix.'&ttl=60');
+        $store = (new RedisStoreFactory())->createStore($dsn.(str_contains($dsn, '?') ? '&' : '?').'prefix='.$this->prefix.'&ttl=60');
         self::assertInstanceOf(RedisStore::class, $store);
         $this->store = $store;
         try {
@@ -87,7 +87,7 @@ final class RedisStoreTest extends TestCase
     public function testDeadRedisFailsFastWithinTheTimeoutAndThenIsSkipped(): void
     {
         Gate::reset('redis-breaker:recorder:');
-        $store = StoreFactory::fromDsn('redis://127.0.0.1:1?timeout=0.2');
+        $store = (new RedisStoreFactory())->createStore('redis://127.0.0.1:1?timeout=0.2');
         $start = microtime(true);
         try {
             $store->write($this->trace('GET x'));
