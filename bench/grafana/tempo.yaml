@@ -1,0 +1,32 @@
+# Single binary Tempo for the demo. Data lives in the container and is gone with it.
+server:
+    http_listen_port: 3200
+distributor:
+    receivers:
+        otlp:
+            protocols:
+                http:
+                    endpoint: 0.0.0.0:4318
+ingester:
+    max_block_duration: 5m
+storage:
+    trace:
+        backend: local
+        local:
+            path: /var/tempo/blocks
+        wal:
+            path: /var/tempo/wal
+# TraceQL metrics (rate, quantiles) for the dashboard need the local-blocks processor.
+metrics_generator:
+    processor:
+        local_blocks:
+            filter_server_spans: false
+            flush_to_storage: true
+    storage:
+        path: /var/tempo/generator/wal
+    traces_storage:
+        path: /var/tempo/generator/traces
+overrides:
+    defaults:
+        metrics_generator:
+            processors: [local-blocks]

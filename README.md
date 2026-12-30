@@ -50,23 +50,36 @@ Read these numbers with their limits:
   and marked as superseded.
 - Redis and level `full` were not measured again with the classmap.
 
+### Export to Grafana
+
+Added after the four criteria: an OTLP exporter sends every kept trace to Tempo, and a Grafana dashboard reads it. The
+export follows the Mailer. Without a message bus it runs on `kernel.terminate`. With Messenger routing the request only
+dispatches a message with the trace id, and a worker reads the trace from the store and exports it.
+
+In the demo run 192 requests left 192 messages in the queue and the worker exported all of them. Tempo showed the
+traces and the dashboard found the N+1 requests with a TraceQL filter. See `evidence/phase4/`.
+
+Not measured: what the dispatch costs per request, and the export on `kernel.terminate` against a real backend.
+
 ## Layout
 
 | Path | Content |
 | --- | --- |
-| `packages/recorder` | The core, without Symfony: recorder, spans, traces, sampler, stores (filesystem, Redis), findings, CLI |
-| `packages/recorder-bundle` | The wiring: kernel listener, Doctrine middleware, HttpClient decorator, profiler bridge, commands |
+| `packages/recorder` | The core, without Symfony: recorder, spans, traces, sampler, stores (filesystem, Redis), OTLP exporter, findings, CLI |
+| `packages/recorder-bundle` | The wiring: kernel listener, Doctrine middleware, HttpClient decorator, profiler bridge, export through Messenger, commands |
 | `app` | Demo app with the routes `/empty`, `/typical`, `/nplus1`, `/heavy`, `/fail` and `/articles` |
-| `bench` | Benchmark scripts: micro (PHPBench), end to end (wrk, k6), soak, fault simulation, gap analysis |
+| `bench` | Benchmark scripts: micro (PHPBench), end to end (wrk, k6), soak, fault simulation, gap analysis. Tempo and Grafana setup in `bench/grafana` |
 | `evidence` | Evidence for the success criteria |
 
 ## Requirements
 
 PHP 8.4.1 or newer and Composer. The examples use the [Symfony CLI](https://symfony.com/download) (`symfony php`,
-`symfony composer`). Redis and Postgres are needed for some tests and for the prod demo. `compose.yaml` holds both.
+`symfony composer`). Redis and Postgres are needed for some tests and for the prod demo. Tempo and Grafana are needed
+for the exporter demo. `compose.yaml` holds all four.
 
 The benchmark scripts were written on macOS with Homebrew. They expect nginx, php-fpm 8.4, wrk, k6 and Toxiproxy, and
-they use the ports 36260 (Postgres) and 36261 (Redis). Paths can be overridden with `PHP` and `PHP_FPM`.
+they use the ports 36260 (Postgres), 36261 (Redis), 36262 (Tempo, OTLP over HTTP) and 36263 (Grafana). Paths can be
+overridden with `PHP` and `PHP_FPM`.
 
 ## Running
 
@@ -104,9 +117,30 @@ bench/run-micro.sh      # PHPBench, results in bench/results/micro/
 bench/e2e/run-all.sh    # nginx + php-fpm under load, results in bench/results/e2e/
 ```
 
+Exporter demo, with Tempo and Grafana running:
+
+```sh
+bench/demo/run-grafana.sh    # prod stack, 191 requests, a Messenger worker exports to Tempo
+```
+
+Then open `http://127.0.0.1:36263/d/recorder/recorder`.
+
+Enable the exporter in an application:
+
+```yaml
+recorder:
+    exporters: ['otlp://127.0.0.1:4318']
+    message_bus: ~    # the default bus if Messenger is installed, false exports inside the request
+
+framework:
+    messenger:
+        routing:
+            'Recorder\Bundle\Message\ExportTraceMessage': async
+```
+
 ## What is left out
 
-Sentry and OTLP exporters, Messenger and Console instrumentation, trace propagation across processes, redaction beyond
+A Sentry exporter, Messenger and Console instrumentation, trace propagation across processes, redaction beyond
 "do not record at `minimal`", and any new UI. The report lists further known limits of the spike.
 
 ## License

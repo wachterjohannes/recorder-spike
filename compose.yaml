@@ -12,3 +12,26 @@ services:
             POSTGRES_DB: recorder
         ports:
             - "5432:5432"
+    # Only for the exporter demo (bench/demo/run-grafana.sh): Tempo takes OTLP over HTTP, Grafana shows it.
+    tempo:
+        image: grafana/tempo:2.6.1
+        command: ["-config.file=/etc/tempo.yaml"]
+        volumes:
+            - ./bench/grafana/tempo.yaml:/etc/tempo.yaml:ro
+        ports:
+            - "4318:4318"
+    # Named so that it sorts after the others: devbox hands out host ports in alphabetical order,
+    # and the ports of postgres and redis are written into scripts and tests.
+    tempo-grafana:
+        image: grafana/grafana:11.3.0
+        environment:
+            GF_AUTH_ANONYMOUS_ENABLED: "true"
+            GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+            GF_AUTH_DISABLE_LOGIN_FORM: "true"
+            GF_ANALYTICS_REPORTING_ENABLED: "false"
+            GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+        volumes:
+            - ./bench/grafana/provisioning:/etc/grafana/provisioning:ro
+            - ./bench/grafana/dashboards:/var/lib/grafana/dashboards:ro
+        ports:
+            - "3000:3000"

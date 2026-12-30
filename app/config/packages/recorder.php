@@ -27,5 +27,15 @@ return static function (ContainerConfigurator $container, \Symfony\Component\Dep
         'F' => ['level' => 'full', 'dsn' => 'file://%kernel.project_dir%/var/recorder-bench'] + $config,
         default => $config,
     };
+    // Exporter demo (bench/demo/run-grafana.sh). With a transport the export leaves the request, as mails do with the Mailer.
+    if (isset($_SERVER['RECORDER_OTLP_DSN'])) {
+        $config['exporters'] = [$_SERVER['RECORDER_OTLP_DSN']];
+    }
+    if (isset($_SERVER['RECORDER_EXPORT_TRANSPORT'])) {
+        $container->extension('framework', ['messenger' => [
+            'transports' => ['recorder_export' => $_SERVER['RECORDER_EXPORT_TRANSPORT']],
+            'routing' => [\Recorder\Bundle\Message\ExportTraceMessage::class => 'recorder_export'],
+        ]]);
+    }
     $container->extension('recorder', $config);
 };
