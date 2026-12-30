@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Recorder\Export;
+namespace Recorder\Bridge\Otlp;
 
+use Recorder\Export\ExporterInterface;
 use Recorder\Store\Gate;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 

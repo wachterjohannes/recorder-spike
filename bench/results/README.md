@@ -9,7 +9,7 @@ Raw results of every run, as the scripts wrote them. Host name and local paths a
 | `e2e/redis-persistent-20261213-173942/` | Redis store with a persistent connection (variant E2) | Same setup as the first run, without classmap. Deltas too high |
 | `e2e/classmap-20261214-170812/` | Variants A, B, C, D with authoritative classmap, and D with preload | Valid. These are the numbers to quote |
 | `e2e/classmap-redis-20261230-214244/` | Redis store with a persistent connection (E2) with authoritative classmap, next to A and D | Valid for CPU per request, with more noise than the run above. Wall time and throughput of E2 include the slow network path into Docker Desktop |
-| `micro/20261230-230235/` | PHPBench again after six more instrumentations | Valid. Within 2 % of the first run, the filesystem write 4 to 9 % faster |
+| `micro/20261230-230235/` | PHPBench again after six more instrumentations | Valid. Within 4 % of the first run, the filesystem write 4 to 9 % faster |
 | `e2e/instrumented-20261230-230311/` | Variants DN, D, DX, E2, F on `/typical` after six more instrumentations | Valid only between these five, see `setup.txt`. Every difference to A is invalid: A, B and C ran stale containers. Stopped early |
 | `soak/20261213-172036/` | 100,000 requests in a simulated worker loop, variants A, D, E | Valid. Simulated in the CLI, not a real worker mode |
 | `faults/persistent-r1` to `r3` | Redis behind Toxiproxy: latency, timeout, reset, Redis down | Valid |

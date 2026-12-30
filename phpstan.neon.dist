@@ -5,5 +5,9 @@ parameters:
         - packages/recorder-bundle/src
         - packages/recorder/tests
         - packages/recorder-bundle/tests
+        - packages/redis-store/src
+        - packages/redis-store/tests
+        - packages/otlp-exporter/src
+        - packages/otlp-exporter/tests
     excludePaths:
         - packages/recorder-bundle/tests/Fixtures/fatal.php

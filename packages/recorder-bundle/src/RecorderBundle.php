@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Recorder\Bundle;
 
+use Recorder\Bridge\Otlp\OtlpExporterFactory;
+use Recorder\Bridge\Redis\RedisStoreFactory;
 use Recorder\Bundle\Command\TraceCommand;
 use Recorder\Bundle\Command\TracesCommand;
 use Recorder\Bundle\Console\ConsoleListener;
@@ -22,6 +24,7 @@ use Recorder\Bundle\Security\SecurityRecorder;
 use Recorder\Bundle\Twig\RecorderTwigExtension;
 use Recorder\Cli\Commands;
 use Recorder\Export\ExporterFactory;
+use Recorder\Export\ExporterFactoryInterface;
 use Recorder\Export\ExporterInterface;
 use Recorder\Finding\FindingsDetector;
 use Recorder\Level;
@@ -29,7 +32,9 @@ use Recorder\NullRecorder;
 use Recorder\Recorder;
 use Recorder\RecorderInterface;
 use Recorder\Sampler;
+use Recorder\Store\FilesystemStoreFactory;
 use Recorder\Store\StoreFactory;
+use Recorder\Store\StoreFactoryInterface;
 use Recorder\Store\StoreInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -43,6 +48,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 final class RecorderBundle extends AbstractBundle
 {
@@ -92,8 +98,16 @@ final class RecorderBundle extends AbstractBundle
     {
         $services = $container->services();
 
+        // A package that brings a store or an exporter only has to register its factory: the interface carries the tag.
+        $builder->registerForAutoconfiguration(StoreFactoryInterface::class)->addTag('recorder.store_factory');
+        $builder->registerForAutoconfiguration(ExporterFactoryInterface::class)->addTag('recorder.exporter_factory');
+        $services->set('recorder.store_factory.filesystem', FilesystemStoreFactory::class)->tag('recorder.store_factory');
+        if (class_exists(RedisStoreFactory::class)) {
+            $services->set('recorder.store_factory.redis', RedisStoreFactory::class)->tag('recorder.store_factory');
+        }
+        $services->set('recorder.store_factory', StoreFactory::class)->args([tagged_iterator('recorder.store_factory')]);
         $services->set('recorder.store', StoreInterface::class)
-            ->factory([StoreFactory::class, 'fromDsn'])
+            ->factory([service('recorder.store_factory'), 'createStore'])
             ->args([$config['dsn']]);
         $services->alias(StoreInterface::class, 'recorder.store');
         $services->set('recorder.findings', FindingsDetector::class)->args([$config['n_plus_one_threshold']]);
@@ -136,16 +150,19 @@ final class RecorderBundle extends AbstractBundle
         if ([] === $config['exporters']) {
             return null;
         }
-        if (!class_exists(HttpClient::class)) {
-            throw new \LogicException('The OTLP exporter needs the "symfony/http-client" package.');
+        if (class_exists(OtlpExporterFactory::class)) {
+            // A client of its own: the application's "http_client" is decorated by Recorder and has the application's defaults.
+            $services->set('recorder.export.http_client', HttpClientInterface::class)->factory([HttpClient::class, 'create']);
+            $services->set('recorder.exporter_factory.otlp', OtlpExporterFactory::class)
+                ->args([service('recorder.export.http_client')])
+                ->tag('recorder.exporter_factory');
         }
-        // A client of its own: the application's "http_client" is decorated by Recorder and has the application's defaults.
-        $services->set('recorder.export.http_client', HttpClientInterface::class)->factory([HttpClient::class, 'create']);
+        $services->set('recorder.exporter_factory', ExporterFactory::class)->args([tagged_iterator('recorder.exporter_factory')]);
         $exporters = [];
         foreach (array_values($config['exporters']) as $i => $dsn) {
             $services->set($id = 'recorder.exporter.'.$i, ExporterInterface::class)
-                ->factory([ExporterFactory::class, 'fromDsn'])
-                ->args([$dsn, service('recorder.export.http_client')]);
+                ->factory([service('recorder.exporter_factory'), 'createExporter'])
+                ->args([$dsn]);
             $exporters[] = service($id);
         }
         $bus = match (true) {

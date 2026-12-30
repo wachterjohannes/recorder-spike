@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Recorder\Store;
+namespace Recorder\Bridge\Redis;
 
 use Predis\ClientInterface;
+use Recorder\Store\Criteria;
+use Recorder\Store\Gate;
+use Recorder\Store\StoreInterface;
 use Recorder\Summary;
 use Recorder\Trace;
 

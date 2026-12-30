@@ -18,9 +18,10 @@ final class TestKernel extends Kernel
     use MicroKernelTrait;
 
     /**
-     * @param list<string> $exporters
+     * @param list<string>       $exporters
+     * @param list<class-string> $services  registered with autoconfiguration, as an application or a bridge would
      */
-    public function __construct(private readonly string $varDir, private readonly ?string $dsn = null, private readonly bool $enabled = true, private readonly bool $profiler = false, private readonly bool $withRecorder = true, string $environment = 'test', private readonly array $exporters = [])
+    public function __construct(private readonly string $varDir, private readonly ?string $dsn = null, private readonly bool $enabled = true, private readonly bool $profiler = false, private readonly bool $withRecorder = true, string $environment = 'test', private readonly array $exporters = [], private readonly array $services = [])
     {
         parent::__construct($environment, $profiler);
     }
@@ -45,7 +46,7 @@ final class TestKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return $this->varDir.'/cache/'.md5(var_export([$this->dsn, $this->enabled, $this->profiler, $this->withRecorder, $this->exporters], true));
+        return $this->varDir.'/cache/'.md5(var_export([$this->dsn, $this->enabled, $this->profiler, $this->withRecorder, $this->exporters, $this->services], true));
     }
 
     public function getLogDir(): string
@@ -64,6 +65,12 @@ final class TestKernel extends Kernel
             $container->loadFromExtension('framework', ['profiler' => ['enabled' => true, 'collect' => true]]);
             $container->loadFromExtension('twig', ['default_path' => __DIR__]);
             $container->loadFromExtension('web_profiler', ['toolbar' => true]);
+        }
+        foreach ($this->services as $class) {
+            $container->register($class)->setAutoconfigured(true);
+        }
+        if ($this->withRecorder) {
+            $container->setAlias('test.store', 'recorder.store')->setPublic(true);
         }
         $container->setAlias('test.http_client', 'http_client')->setPublic(true);
         $container->register(TestController::class)->setAutowired(true)->setAutoconfigured(true)->setPublic(true);

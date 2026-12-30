@@ -77,7 +77,9 @@ Not measured: what these six cost. The overhead numbers above come from a route 
 
 | Path | Content |
 | --- | --- |
-| `packages/recorder` | The core, without Symfony: recorder, spans, traces, sampler, stores (filesystem, Redis), OTLP exporter, findings, CLI |
+| `packages/recorder` | The core, without Symfony: recorder, spans, traces, sampler, filesystem store, the factories for stores and exporters, findings, CLI |
+| `packages/redis-store` | The Redis store, a package of its own (`recorder/redis-store`) |
+| `packages/otlp-exporter` | The OTLP exporter, a package of its own (`recorder/otlp-exporter`) |
 | `packages/recorder-bundle` | The wiring: kernel and console listeners, Doctrine and Messenger middleware, decorators for HttpClient, cache pools, mailer transport and authenticator manager, a Twig extension, profiler bridge, export through Messenger, commands |
 | `app` | Demo app with the routes `/empty`, `/typical`, `/nplus1`, `/heavy`, `/fail` and `/articles` |
 | `bench` | Benchmark scripts: micro (PHPBench), end to end (wrk, k6), soak, fault simulation, gap analysis. Tempo and Grafana setup in `bench/grafana` |
@@ -137,7 +139,13 @@ bench/demo/run-grafana.sh    # prod stack, 236 requests, 4 commands, a Messenger
 
 Then open `http://127.0.0.1:36263/d/recorder/recorder`.
 
-Enable the exporter in an application:
+Stores and exporters that need a backend are packages of their own, as the transports of Messenger and Mailer are.
+The core holds the filesystem store and two interfaces, `StoreFactoryInterface` and `ExporterFactoryInterface`. A
+package registers its factory as a service, the interface carries the tag, and the DSN scheme picks the factory. A DSN
+whose package is missing fails with the `composer require` line to run. `packages/recorder-bundle/tests/BridgeTest.php`
+shows a third package doing this.
+
+Enable the exporter in an application, after `composer require recorder/otlp-exporter`:
 
 ```yaml
 recorder:

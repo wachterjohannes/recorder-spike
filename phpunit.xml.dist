@@ -7,7 +7,9 @@
     </php>
     <testsuites>
         <testsuite name="recorder"><directory>packages/recorder/tests</directory></testsuite>
+        <testsuite name="redis-store"><directory>packages/redis-store/tests</directory></testsuite>
+        <testsuite name="otlp-exporter"><directory>packages/otlp-exporter/tests</directory></testsuite>
         <testsuite name="bundle"><directory>packages/recorder-bundle/tests</directory></testsuite>
     </testsuites>
-    <source><include><directory>packages/recorder/src</directory><directory>packages/recorder-bundle/src</directory></include></source>
+    <source><include><directory>packages/recorder/src</directory><directory>packages/recorder-bundle/src</directory><directory>packages/redis-store/src</directory><directory>packages/otlp-exporter/src</directory></include></source>
 </phpunit>

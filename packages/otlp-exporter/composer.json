@@ -1,0 +1,13 @@
+{
+    "name": "recorder/otlp-exporter",
+    "description": "OTLP exporter for Recorder: Grafana Tempo, the OpenTelemetry Collector and others (spike).",
+    "type": "recorder-bridge",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4.1",
+        "recorder/recorder": "@dev",
+        "symfony/http-client": "^8.2"
+    },
+    "autoload": { "psr-4": { "Recorder\\Bridge\\Otlp\\": "src/" } },
+    "autoload-dev": { "psr-4": { "Recorder\\Bridge\\Otlp\\Tests\\": "tests/" } }
+}

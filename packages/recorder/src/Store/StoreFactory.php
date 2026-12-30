@@ -4,61 +4,60 @@ declare(strict_types=1);
 
 namespace Recorder\Store;
 
+/**
+ * Asks every factory it was given. Only the filesystem store is part of this package.
+ */
 final class StoreFactory
 {
-    public static function fromDsn(string $dsn): StoreInterface
+    /** Stores that live in packages of their own. Used by fromDsn() and to say what to install. */
+    private const BRIDGES = [
+        'redis' => ['Recorder\Bridge\Redis\RedisStoreFactory', 'recorder/redis-store'],
+    ];
+
+    /**
+     * @param iterable<StoreFactoryInterface> $factories
+     */
+    public function __construct(private readonly iterable $factories)
     {
-        if (str_starts_with($dsn, 'file://')) {
-            $path = substr($dsn, \strlen('file://'));
-            parse_str((string) parse_url('x://x?'.(explode('?', $path, 2)[1] ?? ''), \PHP_URL_QUERY), $query);
-
-            return new FilesystemStore(explode('?', $path, 2)[0], is_numeric($query['retention'] ?? null) ? (int) $query['retention'] : 7);
-        }
-
-        if (str_starts_with($dsn, 'redis://')) {
-            return self::redis($dsn);
-        }
-
-        throw new \InvalidArgumentException(\sprintf('Unsupported store DSN "%s".', preg_replace('#://.*#', '://…', $dsn)));
     }
 
     /**
-     * redis://[password@]host[:port][/db]?ttl=3600&timeout=0.25&prefix=recorder:&breaker=5&persistent=0
-     * Needs predis/predis. Symfony Cache and Messenger also accept ext-redis and Relay. Not done in the spike.
+     * For use without a container, such as bin/recorder: the filesystem store and every installed bridge.
      */
-    private static function redis(#[\SensitiveParameter] string $dsn): RedisStore
+    public static function fromDsn(#[\SensitiveParameter] string $dsn): StoreInterface
     {
-        if (!class_exists(\Predis\Client::class)) {
-            throw new \LogicException('The Redis store needs the "predis/predis" package.');
-        }
-        $parts = parse_url($dsn);
-        if (false === $parts || !isset($parts['host'])) {
-            throw new \InvalidArgumentException('Invalid Redis DSN.');
-        }
-        parse_str($parts['query'] ?? '', $query);
-        $timeout = is_numeric($query['timeout'] ?? null) ? (float) $query['timeout'] : 0.25;
-        $parameters = [
-            'scheme' => 'tcp',
-            'host' => $parts['host'],
-            'port' => $parts['port'] ?? 6379,
-            'database' => isset($parts['path']) && '' !== trim($parts['path'], '/') ? (int) trim($parts['path'], '/') : 0,
-            'timeout' => $timeout,
-            'read_write_timeout' => $timeout,
-        ];
-        // One connection per php-fpm worker instead of one per request. Without it a busy host runs out of ephemeral ports.
-        if (filter_var($query['persistent'] ?? false, \FILTER_VALIDATE_BOOLEAN)) {
-            $parameters['persistent'] = true;
-        }
-        $secret = $parts['pass'] ?? $parts['user'] ?? null;
-        if (null !== $secret) {
-            $parameters['password'] = rawurldecode($secret);
+        $factories = [new FilesystemStoreFactory()];
+        foreach (self::bridgeClasses() as $class) {
+            // Checked at runtime: the bridge is another package and may be missing or older.
+            if (is_a($class, StoreFactoryInterface::class, true)) {
+                $factories[] = new $class();
+            }
         }
 
-        return new RedisStore(
-            new \Predis\Client($parameters),
-            is_numeric($query['ttl'] ?? null) ? (int) $query['ttl'] : 3600,
-            \is_string($query['prefix'] ?? null) ? $query['prefix'] : 'recorder:',
-            is_numeric($query['breaker'] ?? null) ? (int) $query['breaker'] : 5,
-        );
+        return (new self($factories))->createStore($dsn);
+    }
+
+    public function createStore(#[\SensitiveParameter] string $dsn): StoreInterface
+    {
+        foreach ($this->factories as $factory) {
+            if ($factory->supports($dsn)) {
+                return $factory->createStore($dsn);
+            }
+        }
+        $scheme = strstr($dsn, '://', true) ?: '';
+        if (isset(self::BRIDGES[$scheme])) {
+            throw new \LogicException(\sprintf('No store for "%s://" is installed. Try running "composer require %s".', $scheme, self::BRIDGES[$scheme][1]));
+        }
+
+        // The DSN can hold a password: only its scheme is named.
+        throw new \InvalidArgumentException(\sprintf('Unsupported store DSN "%s".', preg_replace('#://.*#s', '://…', $dsn)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function bridgeClasses(): array
+    {
+        return array_values(array_unique(array_column(self::BRIDGES, 0)));
     }
 }
