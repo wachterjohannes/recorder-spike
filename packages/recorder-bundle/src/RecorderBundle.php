@@ -6,6 +6,8 @@ namespace Recorder\Bundle;
 
 use Recorder\Bundle\Command\TraceCommand;
 use Recorder\Bundle\Command\TracesCommand;
+use Recorder\Bundle\Console\ConsoleListener;
+use Recorder\Bundle\DependencyInjection\InstrumentationPass;
 use Recorder\Bundle\DependencyInjection\ProfilerBridgePass;
 use Recorder\Bundle\Doctrine\RecorderMiddleware;
 use Recorder\Bundle\Doctrine\StatementCounter;
@@ -13,7 +15,11 @@ use Recorder\Bundle\EventListener\RequestListener;
 use Recorder\Bundle\Export\ExportDispatcher;
 use Recorder\Bundle\Export\ExportTraceHandler;
 use Recorder\Bundle\HttpClient\RecorderHttpClient;
+use Recorder\Bundle\Mailer\RecorderTransport;
 use Recorder\Bundle\Message\ExportTraceMessage;
+use Recorder\Bundle\Messenger\RecorderMiddleware as RecorderMessengerMiddleware;
+use Recorder\Bundle\Security\SecurityRecorder;
+use Recorder\Bundle\Twig\RecorderTwigExtension;
 use Recorder\Cli\Commands;
 use Recorder\Export\ExporterFactory;
 use Recorder\Export\ExporterInterface;
@@ -44,6 +50,7 @@ final class RecorderBundle extends AbstractBundle
     {
         // Before DoctrineBundle's MiddlewaresPass, so the debug middleware is gone when middlewares are collected.
         $container->addCompilerPass(new ProfilerBridgePass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 10);
+        $container->addCompilerPass(new InstrumentationPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 10);
     }
 
     public function configure(DefinitionConfigurator $definition): void
@@ -64,6 +71,16 @@ final class RecorderBundle extends AbstractBundle
                 ->end()->end()
                 ->arrayNode('exporters')->info('DSNs of backends that get every kept trace, for example otlp://127.0.0.1:4318')->scalarPrototype()->end()->end()
                 ->scalarNode('message_bus')->info('Bus that carries the export, as in framework.mailer.message_bus. Null uses the default bus if Messenger is there, false exports inside the request.')->defaultNull()->end()
+                ->arrayNode('instrument')->info('What records by itself, next to requests, Doctrine and HttpClient. Each one only when its component is installed.')->addDefaultsIfNotSet()->children()
+                    ->booleanNode('console')->defaultTrue()->end()
+                    ->booleanNode('messenger')->defaultTrue()->end()
+                    ->booleanNode('cache')->defaultTrue()->end()
+                    ->booleanNode('mailer')->defaultTrue()->end()
+                    ->booleanNode('twig')->defaultTrue()->end()
+                    ->booleanNode('security')->defaultTrue()->end()
+                ->end()->end()
+                ->arrayNode('ignore_commands')->scalarPrototype()->end()->defaultValue(['#^(messenger:consume|recorder:|cache:|list$|help$|_complete$|completion$)#'])->end()
+                ->arrayNode('ignore_messages')->scalarPrototype()->end()->defaultValue([])->end()
                 ->arrayNode('ignore_paths')->scalarPrototype()->end()->defaultValue(['#^/(_wdt|_profiler)(/|$)#'])->end()
             ->end();
     }
@@ -98,9 +115,13 @@ final class RecorderBundle extends AbstractBundle
         $services->alias(RecorderInterface::class, 'recorder');
         $services->set('recorder.sampler', Sampler::class)->args([$config['sampling']['rate'], $config['sampling']['slow_threshold_ms']]);
         $services->set('recorder.statement_counter', StatementCounter::class)->tag('kernel.reset', ['method' => 'reset']);
+        $exports = $this->registerExporters($config, $services);
         $services->set('recorder.listener', RequestListener::class)
-            ->args([service('recorder'), service_closure('recorder.store'), service('logger')->nullOnInvalid(), service('recorder.sampler'), $config['ignore_paths'], $this->registerExporters($config, $services)])
+            ->args([service('recorder'), service_closure('recorder.store'), service('logger')->nullOnInvalid(), service('recorder.sampler'), $config['ignore_paths'], $exports])
             ->autoconfigure();
+        $services->set('recorder.writer', TraceWriter::class)
+            ->args([service_closure('recorder.store'), service('logger')->nullOnInvalid(), service('recorder.sampler'), $exports]);
+        $this->registerInstrumentations($config, $services, $builder);
         $services->set('recorder.doctrine.middleware', RecorderMiddleware::class)
             ->args([service('recorder'), service('recorder.statement_counter'), $config['db_text_limit'], $config['caller_after_repetitions']])
             ->tag('doctrine.middleware');
@@ -138,6 +159,43 @@ final class RecorderBundle extends AbstractBundle
             ->tag('messenger.message_handler', ['handles' => ExportTraceMessage::class]);
 
         return service('recorder.export.dispatcher');
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function registerInstrumentations(array $config, \Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator $services, ContainerBuilder $builder): void
+    {
+        $on = $config['instrument'];
+        if ($on['console']) {
+            $services->set('recorder.console.listener', ConsoleListener::class)
+                ->args([service('recorder'), service('recorder.writer'), $config['ignore_commands']])
+                ->autoconfigure();
+        }
+        if ($on['messenger'] && interface_exists(MessageBusInterface::class)) {
+            // "*" puts it on every bus. Recorder's own export message is never traced: its handling would produce a trace that is exported again.
+            $services->set('recorder.messenger.middleware', RecorderMessengerMiddleware::class)
+                ->args([service('recorder'), service('recorder.writer'), [ExportTraceMessage::class, ...$config['ignore_messages']]])
+                ->tag('messenger.middleware', ['bus' => '*']);
+        }
+        $builder->setParameter('recorder.instrument.cache', $on['cache'] && interface_exists(\Symfony\Component\Cache\Adapter\AdapterInterface::class));
+        if ($on['mailer'] && interface_exists(\Symfony\Component\Mailer\Transport\TransportInterface::class)) {
+            $services->set('recorder.mailer.transport', RecorderTransport::class)
+                ->decorate('mailer.transports', null, 0, ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
+                ->args([service('recorder.mailer.transport.inner'), service('recorder')]);
+        }
+        if ($on['twig'] && class_exists(\Twig\Extension\ProfilerExtension::class)) {
+            $services->set('recorder.twig.extension', RecorderTwigExtension::class)
+                ->args([service('recorder')])
+                ->tag('twig.extension')
+                ->tag('kernel.reset', ['method' => 'reset']);
+        }
+        if ($on['security'] && class_exists(\Symfony\Component\Security\Http\Event\LoginSuccessEvent::class)) {
+            $services->set('recorder.security', SecurityRecorder::class)
+                ->args([service('recorder')])
+                ->autoconfigure()
+                ->tag('kernel.reset', ['method' => 'reset']);
+        }
     }
 
     private function registerHttpClient(\Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator $services): void

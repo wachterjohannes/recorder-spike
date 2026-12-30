@@ -26,6 +26,11 @@ final class NullRecorder implements RecorderInterface
         return Level::Minimal;
     }
 
+    public function traceId(): ?string
+    {
+        return null;
+    }
+
     public function startTrace(string $type, string $name, array $attributes = []): SpanInterface
     {
         return $this->span;

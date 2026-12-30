@@ -47,6 +47,11 @@ final class Recorder implements RecorderInterface, ResetInterface
         return $this->level;
     }
 
+    public function traceId(): ?string
+    {
+        return $this->traceId;
+    }
+
     public function startTrace(string $type, string $name, array $attributes = []): SpanInterface
     {
         if (null !== $this->traceId) {
@@ -56,7 +61,11 @@ final class Recorder implements RecorderInterface, ResetInterface
         $this->type = $type;
         $this->traceStartHr = hrtime(true);
         $this->traceStartUnixNano = (int) (microtime(true) * 1_000_000_000);
-        $kind = 'http' === $type ? SpanKind::Server : SpanKind::Internal;
+        $kind = match ($type) {
+            'http' => SpanKind::Server,
+            'messenger' => SpanKind::Consumer,
+            default => SpanKind::Internal,
+        };
         $this->root = $span = new Span($this, bin2hex(random_bytes(8)), null, $name, $kind, $this->traceStartHr, $attributes);
         $this->spans[] = $span;
         $this->stack[] = $span;

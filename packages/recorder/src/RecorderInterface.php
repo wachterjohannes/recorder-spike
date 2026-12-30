@@ -11,6 +11,11 @@ interface RecorderInterface
     public function level(): Level;
 
     /**
+     * Id of the running trace, 32 hex characters. Null when nothing records.
+     */
+    public function traceId(): ?string;
+
+    /**
      * @param array<string, string|int|float|bool|null> $attributes
      */
     public function startTrace(string $type, string $name, array $attributes = []): SpanInterface;

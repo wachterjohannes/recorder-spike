@@ -7,13 +7,12 @@ namespace Recorder\Bundle\EventListener;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Recorder\Bundle\Export\ExportDispatcher;
+use Recorder\Bundle\TraceWriter;
 use Recorder\Level;
 use Recorder\RecorderInterface;
 use Recorder\Sampler;
 use Recorder\SpanInterface;
-use Recorder\Store\Gate;
 use Recorder\Store\StoreInterface;
-use Recorder\Trace;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -32,6 +31,7 @@ final class RequestListener
     private const SKIPPED_HEADERS = ['authorization', 'cookie', 'set-cookie', 'proxy-authorization', 'x-api-key'];
 
     private ?SpanInterface $rootSpan = null;
+    private readonly TraceWriter $writer;
     private static bool $shutdownRegistered = false;
 
     /**
@@ -40,12 +40,13 @@ final class RequestListener
      */
     public function __construct(
         private readonly RecorderInterface $recorder,
-        private readonly \Closure $store,
-        private readonly LoggerInterface $logger = new NullLogger(),
-        private readonly Sampler $sampler = new Sampler(),
+        \Closure $store,
+        LoggerInterface $logger = new NullLogger(),
+        Sampler $sampler = new Sampler(),
         private readonly array $ignorePaths = [],
-        private readonly ?ExportDispatcher $exports = null,
+        ?ExportDispatcher $exports = null,
     ) {
+        $this->writer = new TraceWriter($store, $logger, $sampler, $exports);
     }
 
     #[AsEventListener(event: KernelEvents::REQUEST, priority: 1024)]
@@ -150,10 +151,7 @@ final class RequestListener
             }
             // Ended here, not on kernel.response, so streamed responses keep their queries under the root.
             $this->rootSpan?->end();
-            $trace = $this->recorder->finish();
-            if (null !== $trace && $this->sampler->keep($trace)) {
-                $this->persist($trace, 'Recorder failed to write a trace: ');
-            }
+            $this->writer->write($this->recorder->finish());
         } catch (\Throwable $e) {
             $this->recorder->finish();
             $this->logFailure('Recorder failed to write a trace: '.$e->getMessage());
@@ -184,32 +182,9 @@ final class RequestListener
                 $this->rootSpan?->setError();
             }
             $this->rootSpan?->end();
-            $trace = $this->recorder->finish();
-            if (null !== $trace && $this->sampler->keep($trace)) {
-                $this->persist($trace, 'Recorder failed to write a trace at shutdown: ');
-            }
+            $this->writer->write($this->recorder->finish(), 'Recorder failed to write a trace at shutdown: ');
         } catch (\Throwable $e) {
             $this->logFailure('Recorder failed to write a trace at shutdown: '.$e->getMessage());
-        }
-    }
-
-    /**
-     * The store first, then the exporters. A failing store does not stop the export, and the other way round.
-     */
-    private function persist(Trace $trace, string $storeFailure): void
-    {
-        try {
-            ($this->store)()->write($trace);
-        } catch (\Throwable $e) {
-            $this->logFailure($storeFailure.$e->getMessage());
-        }
-        if (null === $this->exports) {
-            return;
-        }
-        try {
-            $this->exports->dispatch($trace);
-        } catch (\Throwable $e) {
-            $this->logFailure('Recorder failed to export a trace: '.$e->getMessage());
         }
     }
 
@@ -222,16 +197,8 @@ final class RequestListener
         }
     }
 
-    /**
-     * At most one log line a minute per process. A dead store must not turn into a flood of log lines.
-     */
     private function logFailure(string $message): void
     {
-        // php-fpm starts every request in a fresh process: the throttle has to live outside of it.
-        if (Gate::isTripped('log', 60)) {
-            return;
-        }
-        Gate::trip('log');
-        $this->logger->error($message);
+        $this->writer->logFailure($message);
     }
 }
