@@ -9,13 +9,13 @@ recording serve dev and prod at an overhead that is acceptable in prod?
 
 ## Documents
 
-| File | Language | Content |
-| --- | --- | --- |
-| [docs/concept.md](docs/concept.md) | English | The concept: data model, API, stores, profiler integration, roadmap |
-| [docs/findings-and-benchmark-plan.md](docs/findings-and-benchmark-plan.md) | English | Findings since the concept and the benchmark plan the spike follows |
-| [docs/spike-bericht.md](docs/spike-bericht.md) | German | The spike report: results, what does not hold in the concept, known limits |
-| [evidence/](evidence/) | German | Screenshots and agent transcripts for the success criteria |
-| [bench/results/](bench/results/README.md) | | Raw benchmark results and which runs are valid |
+| File | Content |
+| --- | --- |
+| [docs/concept.md](docs/concept.md) | The concept: data model, API, stores, profiler integration, roadmap |
+| [docs/findings-and-benchmark-plan.md](docs/findings-and-benchmark-plan.md) | Findings since the concept and the benchmark plan the spike follows |
+| [docs/spike-report.md](docs/spike-report.md) | The spike report: results, what does not hold in the concept, known limits |
+| [evidence/](evidence/) | Screenshots and agent transcripts for the success criteria |
+| [bench/results/](bench/results/README.md) | Raw benchmark results and which runs are valid |
 
 ## Results
 

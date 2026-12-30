@@ -1,17 +1,17 @@
-# Agent in Prod: N+1 aus einer Aufnahme, nur zwei Befehle
+# Agent in prod: the N+1 from one recording, with only two commands
 
-Aufbau: nginx + php-fpm, APP_ENV=prod, APP_DEBUG=0, Level minimal, Store Redis (Prefix `demo:`).
-Postgres hinter Toxiproxy mit 1 ms Latenz pro Antwort. 191 gemischte Requests (`bench/demo/run-demo.sh`).
-Der Agent (Sonnet, blind) durfte nur `recorder traces` und `recorder trace <id>` mit `--dsn=redis://…` ausführen.
-Er hat 2 Befehle gebraucht: `traces --limit=50` und `trace cddc0d36…`.
+Setup: nginx + php-fpm, APP_ENV=prod, APP_DEBUG=0, level minimal, Redis store (prefix `demo:`).
+Postgres behind Toxiproxy with 1 ms latency per answer. 191 mixed requests (`bench/demo/run-demo.sh`).
+The agent (Sonnet, blind) was only allowed to run `recorder traces` and `recorder trace <id>` with `--dsn=redis://…`.
+It needed 2 commands: `traces --limit=50` and `trace cddc0d36…`.
 
-Antwort des Agents (Modelltext, gekürzt):
+Answer of the agent (model text, shortened):
 
-- Route `nplus1`, 406 bis 512 ms. `typical` 25 bis 43 ms, `fail` 19 ms, `empty` 1 ms.
-- 201 Queries. 200 Mal `SELECT … FROM Comment WHERE article_id = ?`, zusammen 428,6 ms von 457,6 ms (94 %).
-- Stelle: `app/src/Controller/DemoController.php`, Zeile 41, `DemoController::nPlusOne`.
+- Route `nplus1`, 406 to 512 ms. `typical` 25 to 43 ms, `fail` 19 ms, `empty` 1 ms.
+- 201 queries. 200 times `SELECT … FROM Comment WHERE article_id = ?`, together 428.6 ms of 457.6 ms (94 %).
+- Place: `app/src/Controller/DemoController.php`, line 41, `DemoController::nPlusOne`.
 
-Gegenprobe: Zeile 41 ist `$article->getComments()->count()` in der Schleife. Das ist der Lazy-Load. Die Stelle stimmt.
+Cross-check: line 41 is `$article->getComments()->count()` inside the loop. That is the lazy load. The place is right.
 
-Grenze: Die Aufnahme enthält nur den Befund `n_plus_one` mit der Aufruferstelle der dritten Wiederholung. Der Agent hat die Lösung (Join oder IN) selbst abgeleitet.
-Ein erster Versuch lief gegen ein kaputtes Setup (Tabelle fehlte, alle Antworten 500). Der Agent hat das korrekt als Fehler statt als Langsamkeit gemeldet.
+Limit: the recording only holds the finding `n_plus_one` with the caller of the third repetition. The agent derived the fix (join or IN) by itself.
+A first attempt ran against a broken setup (a table was missing, every answer was a 500). The agent reported that correctly as a failure, not as slowness.
