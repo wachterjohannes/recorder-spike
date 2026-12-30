@@ -19,7 +19,7 @@ Images:
 Limits:
 
 - The p95 panel shows 1.07 s for `GET nplus1`. The requests take 410 to 510 ms. Tempo estimates quantiles from power-of-two buckets.
-- Not measured: what dispatching the message costs per request. The request now writes twice: to the store and to the queue.
+- Dispatching the message costs +0.113 ± 0.016 ms CPU per request on `/typical`, measured on 2026-12-30 with an in-memory transport (`bench/results/e2e/instrumented-20261230-230311`). The write to a real queue comes on top and is not measured.
 - Not run: the export directly in `kernel.terminate` against Tempo. That path is only covered by tests (`ExportTest`, `OtlpExporterTest`).
 - At minimal Grafana sees what was recorded: SQL text with placeholders, no parameters, for outgoing calls only method and host.
 - Snapshots (profiler collectors) are not exported.

@@ -59,7 +59,9 @@ dispatches a message with the trace id, and a worker reads the trace from the st
 In the demo run 192 requests left 192 messages in the queue and the worker exported all of them. Tempo showed the
 traces and the dashboard found the N+1 requests with a TraceQL filter. See `evidence/phase4/`.
 
-Not measured: what the dispatch costs per request, and the export on `kernel.terminate` against a real backend.
+Dispatching the export message costs +0.113 ± 0.016 ms CPU per request on `/typical`, measured against the same setup
+without an exporter and with an in-memory transport. A real transport adds its own write. Not measured: the export on
+`kernel.terminate` against a real backend.
 
 ### More than requests
 
@@ -71,7 +73,9 @@ or user name is recorded.
 In the demo run 236 requests, 4 commands and 32 messages produced 275 traces. Thirteen TraceQL counts against Tempo
 match what the script sent, see `evidence/phase4/instrumentations.md`.
 
-Not measured: what these six cost. The overhead numbers above come from a route that uses none of them.
+On `/typical`, a route that uses none of the six, having them switched on costs +0.010 ± 0.020 ms CPU per request, so
+nothing that can be told from zero. Not measured: a route that uses them. That pass was stopped early, and the same
+run has no valid baseline, see `bench/results/e2e/instrumented-20261230-230311/setup.txt`.
 
 ## Layout
 

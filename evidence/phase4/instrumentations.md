@@ -53,7 +53,7 @@ Every count matches.
 
 ## Limits
 
-- Not measured: what the six cost. The overhead numbers in the README are from `/typical`, which uses none of them. They are on by default.
+- Measured only on `/typical`, which uses none of the six: switched on they cost +0.010 ± 0.020 ms CPU per request (`bench/results/e2e/instrumented-20261230-230311`). Not measured: a route that uses them. They are on by default.
 - The profiler panels of these six still read their own collectors. Stage B of the bridge, where a panel reads the spans, exists for Doctrine only. In dev the data is there twice.
 - The link between a request and its worker trace is a span link, not a shared trace id. The concept plans `traceparent` propagation. That is not built, also not for HttpClient.
 - A message handled in the same process is recorded as a producer span with `symfony.messenger.handled = true`. Its kind should be internal.
