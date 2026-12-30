@@ -272,6 +272,7 @@ recorder:
     store: '%env(RECORDER_STORE)%'
     exporters:
         - '%env(SENTRY_DSN)%'
+    message_bus: messenger.default_bus   # false exports inside the request
 
 when@dev:
     recorder:
@@ -290,8 +291,34 @@ Custom backends plug in through one factory per DSN scheme, the same way transpo
 
 - Spans collect in memory during the operation. No I/O per span.
 - Writing happens once at the end: on `kernel.terminate`, on `console.terminate`, or after a message has been handled. By then the response is already with the client.
-- The store and the exporters run one after another. If one fails, the others still run.
+- The store is written first. The exporters follow. If one fails, the others still run.
+- Exporters can leave the request, see below.
 - Retention belongs to the store: a TTL in Redis, a maximum count or age on the filesystem.
+
+### Exporting through Messenger
+
+An exporter talks to a remote backend. Doing that on `kernel.terminate` keeps the worker busy after the response is sent. In the spike the Redis store showed the effect: +0.48 ms CPU, but +1.56 ms of worker time per request, most of it waiting on the network.
+
+Recorder therefore follows the Mailer. The exporters get an optional message bus. Without a bus they run directly. With a bus Recorder dispatches an `ExportTraceMessage`, and the Messenger routing decides where it runs.
+
+| Setup | What happens |
+| --- | --- |
+| Messenger not installed, or `message_bus: false` | Export on `kernel.terminate`, inside the request |
+| A bus without routing for the message | The same, through the bus |
+| A bus with routing to a transport | A worker exports. The request does not wait |
+
+```yaml
+framework:
+    messenger:
+        routing:
+            'Symfony\Component\Recorder\Message\ExportTraceMessage': async
+```
+
+- `symfony/messenger` is no hard dependency. The bus argument is nullable, as in `Mailer`.
+- The message carries the trace ID, not the trace. The handler reads the trace from the store. That needs a store the worker can reach. Whether a filesystem store on several hosts sends the whole trace instead is open.
+- One message per trace means one request per trace to the backend. A batch handler can bundle them.
+- Once Recorder instruments Messenger, handling an `ExportTraceMessage` must not produce a trace that is exported again.
+- There is no separate export command, as the Mailer has no spool command. A process that drains the store would save the second write per request. It is only worth adding if that write shows up in a measurement.
 
 ## Profiler integration
 
