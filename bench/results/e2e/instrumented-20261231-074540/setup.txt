@@ -1,0 +1,22 @@
+Full re-measurement after Console, Messenger, Cache, Mailer, Twig and Security were added and the Redis store and the
+OTLP exporter became packages of their own. Commit 1e1d49b. Command: bench/e2e/run-instrumented.sh
+Same machine and php.ini as the earlier runs, authoritative classmap, demo app on SQLite, Symfony 8.2.3.
+The demo app now registers SecurityBundle, Mailer and Messenger, in every variant including A.
+All prod caches were removed before the run. Every variant answered 200 on /typical and /checkout/3 before the start.
+No variant writes its messages to a database: MESSENGER_TRANSPORT_DSN=in-memory://
+E2: Redis 7 in Docker Desktop, DSN with ttl=600, prefix=bench:, persistent=1.
+
+Started 2026-12-31 07:45 with load averages 10.03 20.11 21.79, finished 08:22 with 21.27 17.79 18.75.
+The machine was busy the whole time: Spotlight indexing, a Time Machine backup, a browser.
+A2 shows the noise: +-0.018 ms CPU on /typical, +-0.007 ms on /checkout/3.
+
+Variants: DN is D with the six newer instrumentations switched off. DX is D plus an exporter whose message goes to an
+in-memory transport, the endpoint is never called.
+
+Paired differences that summary.md does not list, CPU ms per request, 95 % CI, computed from results.jsonl:
+  /typical     D  - DN  -0.003 +- 0.017   the six instrumentations on a route that uses none of them
+  /typical     DX - D   +0.123 +- 0.015   dispatching the export message
+  /typical     E2 - D   +0.302 +- 0.011   Redis store against the filesystem store (worker time +1.250 +- 0.036 ms)
+  /typical     F  - D   +0.152 +- 0.013   level full against minimal
+  /checkout/3  D  - DN  +0.036 +- 0.006   the six on a route that uses three of them: one cache hit counted,
+                                          one dispatch span, two template spans

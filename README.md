@@ -25,30 +25,41 @@ The concept names four success criteria.
 | --- | --- | --- |
 | Toolbar and Doctrine panel work unchanged in dev, data comes from the Recorder store | Shown, at level `full` only | `evidence/phase2/`, `ProfilerBridgeTest` |
 | No query appears twice in a trace | Shown | `testEveryQueryAppearsExactlyOnce`, parity test against the Doctrine debug middleware |
-| A number for the overhead at `minimal` | Measured, see below | `bench/results/e2e/classmap-20261214-170812/` |
+| A number for the overhead at `minimal` | Measured, see below | `bench/results/e2e/instrumented-20261231-074540/` |
 | An agent finds an N+1 from a prod recording with only two commands | Shown, three blind runs | `evidence/poc/agent-n1.md`, `evidence/phase3/agent-prod-demo.md` |
 
 ### Overhead at `minimal`
 
 Route `/typical` (10 queries, one outgoing HTTP call), nginx and php-fpm with 8 static workers, OPcache on, authoritative
-classmap, 8 connections, 10 repetitions, paired against the baseline without the bundle. The baseline needs 1.20 ms CPU
-per request.
+classmap, 8 connections, 10 repetitions, paired against the baseline without the bundle. The baseline needs 1.32 ms CPU
+per request. Run of 2026-12-31 on the current code, with all nine instrumentations.
 
 | Variant | CPU per request | Throughput at saturation |
 | --- | --- | --- |
-| Installed, disabled | 0.000 ± 0.007 ms | within noise |
-| Recording, nothing written | +0.146 ± 0.015 ms | −9 % |
-| Recording, filesystem store | +0.230 ± 0.006 ms | −14 % |
+| Installed, disabled | +0.005 ± 0.022 ms | within noise |
+| Recording, nothing written | +0.188 ± 0.010 ms | −8 % |
+| Recording, filesystem store | +0.201 ± 0.017 ms | −11 % |
+| Filesystem store and an export message | +0.324 ± 0.026 ms | −17 % |
+| Recording, Redis store | +0.503 ± 0.017 ms | −46 % |
+| Level `full`, filesystem store | +0.353 ± 0.020 ms | −20 % |
 
-At a fixed rate of 600 requests per second, p50 rises by about 0.10 ms and p95 by 0.12 ms.
+At a fixed rate of 600 requests per second, p50 rises by 0.10 ± 0.03 ms. For p95 the run gives +0.07 ± 0.09 ms, which
+cannot be told from zero.
+
+On `/checkout/3`, a route with a cache read, two templates and a dispatched message, the filesystem store costs
++0.154 ± 0.009 ms on a baseline of 1.08 ms, and −8 % throughput.
+
+The run of 2026-12-14 on a quiet machine gave +0.146 ± 0.015 ms without writing and +0.230 ± 0.006 ms with the
+filesystem store, on a baseline of 1.20 ms. The demo app was smaller then, so the two runs are not the same setup.
 
 Read these numbers with their limits:
 
 - Measured on one laptop (MacBook Pro M1 Pro, macOS, PHP 8.4.15 NTS). No pinned cores, no Linux run.
-- The route is very light. 0.23 ms on 1.2 ms is 19 %, which explains the throughput loss.
+- The machine was busy during the run. The baseline measured against itself varies by ±0.018 ms.
+- The route is very light. 0.20 ms on 1.3 ms is 15 %, which explains the throughput loss.
+- The Redis numbers include the slow network path into Docker Desktop. The worker waits about 1.2 ms per request.
 - An earlier run without the authoritative classmap gave deltas that are 0.1 to 0.2 ms too high. Its raw data is kept
   and marked as superseded.
-- Redis and level `full` were not measured again with the classmap.
 
 ### Export to Grafana
 
@@ -59,7 +70,7 @@ dispatches a message with the trace id, and a worker reads the trace from the st
 In the demo run 192 requests left 192 messages in the queue and the worker exported all of them. Tempo showed the
 traces and the dashboard found the N+1 requests with a TraceQL filter. See `evidence/phase4/`.
 
-Dispatching the export message costs +0.113 ± 0.016 ms CPU per request on `/typical`, measured against the same setup
+Dispatching the export message costs +0.123 ± 0.015 ms CPU per request on `/typical`, measured against the same setup
 without an exporter and with an in-memory transport. A real transport adds its own write. Not measured: the export on
 `kernel.terminate` against a real backend.
 
@@ -73,9 +84,9 @@ or user name is recorded.
 In the demo run 236 requests, 4 commands and 32 messages produced 275 traces. Thirteen TraceQL counts against Tempo
 match what the script sent, see `evidence/phase4/instrumentations.md`.
 
-On `/typical`, a route that uses none of the six, having them switched on costs +0.010 ± 0.020 ms CPU per request, so
-nothing that can be told from zero. Not measured: a route that uses them. That pass was stopped early, and the same
-run has no valid baseline, see `bench/results/e2e/instrumented-20261230-230311/setup.txt`.
+On `/typical`, a route that uses none of the six, having them switched on costs −0.003 ± 0.017 ms CPU per request, so
+nothing that can be told from zero. On `/checkout/3`, with one cache read, one dispatched message and two templates,
+they cost +0.036 ± 0.006 ms. Not measured: Console, a worker, Mailer and Security.
 
 ## Layout
 

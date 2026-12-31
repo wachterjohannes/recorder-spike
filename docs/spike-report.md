@@ -129,6 +129,23 @@ Ruled out: the garbage collector (the same difference with `gc_disable()`) and l
 
 A/A noise in this run: CPU ±0.005 ms, throughput ±63 req/s.
 
+### Measured again on 2026-12-31, with nine instrumentations (`/typical`, c=8, 10 repetitions, paired against A)
+
+The demo app is larger now: SecurityBundle, Mailer, Messenger, Symfony 8.2.3. The machine was busy during the run.
+
+| | CPU ms/request | Throughput | p50 fixed 600 req/s | p95 fixed 600 req/s |
+|---|---|---|---|---|
+| A absolute | 1.32 | 4903 req/s | 1.23 ms | 1.51 ms |
+| B (off) | +0.005 ± 0.022 | within noise | | |
+| C (record, do not write) | +0.188 ± 0.010 | −8 % | +0.13 ms | +0.15 ms |
+| D (file store) | +0.201 ± 0.017 | −11 % | +0.10 ms | +0.07 ± 0.09 ms |
+| DX (file store, export message) | +0.324 ± 0.026 | −17 % | not measured | not measured |
+| E2 (Redis, persistent) | +0.503 ± 0.017 | −46 % | not measured | not measured |
+| F (full, file store) | +0.353 ± 0.020 | −20 % | not measured | not measured |
+
+A/A noise in this run: CPU ±0.018 ms, throughput ±136 req/s. C and D are closer together than on 2026-12-14. The run
+does not say why.
+
 ### Against the thresholds
 
 - **CPU at minimal below 0.3 ms:** now met. D costs 0.23 ms, C 0.15 ms.
