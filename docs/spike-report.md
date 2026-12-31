@@ -2,7 +2,7 @@
 
 As of 2026-12-13, with an addendum of 2026-12-14. Raw data under `bench/results/`, evidence under `evidence/`.
 
-**The valid overhead numbers are in the [addendum](#addendum-2026-12-14-the-gap-between-micro-benchmark-and-end-to-end).** With a correct prod setup the file store at minimal costs +0.23 ms CPU per request. The overhead tables in the first part come from a run without a classmap and are 0.1 to 0.2 ms too high.
+**The valid overhead numbers are in the [addendum](#addendum-2026-12-14-the-gap-between-micro-benchmark-and-end-to-end).** With a correct prod setup the file store at minimal costs +0.23 ms CPU per request. A second run on 2026-12-31, with nine instrumentations and on a busy machine, gives +0.20 ± 0.02 ms. The overhead tables in the first part come from a run without a classmap and are 0.1 to 0.2 ms too high.
 
 ## Machine
 
